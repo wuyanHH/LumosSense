@@ -26,8 +26,10 @@
 
 ---
 
-## ⚡ 极客性能与功耗优化
+## ⚡ 极客性能与深度体积瘦身优化
 
+- **R8 深度死码剪枝 (Tree-Shaking)**：修复过度保留规则，Dex 字节码体积暴降 67%，消除 `classes2.dex` 跨包开销，单包体积仅 **1.58 MB**。
+- **资源收缩 (Resource Shrinking)**：`resources.arsc` 优化减小至 147 KB。
 - **IPC 状态缓存 (Binder Zero-Spam)**：状态未改变时直接拦截底层 Binder 系统调用，消除 CPU 空耗。
 - **静置熄灭低功耗休眠 (Power-Saving Loop)**：平滑归零后自动进入低频休眠并暂停 UI 重组。
 - **传感器零分配内存防护 (Zero-Allocation GC Guard)**：高频回调全面复用内部对象，消除 GC 垃圾回收卡顿。
@@ -35,10 +37,11 @@
 
 ---
 
-## 📦 资产校验与构建信息
+## 📦 全架构安装包与 SHA-256 校验
 
-- **版本号**：`v1.0` (Build 1)
-- **目标 SDK**：`compileSdk = 36`, `targetSdk = 36`, `minSdk = 24` (Android 7.0+)
-- **架构专精**：针对主流 64 位芯片深度精简打包 (`arm64-v8a`)
-- **文件体积**：约 4.33 MB (4,541,331 bytes)
-- **SHA-256 校验和**：`894c63ab6587995db550de6c241c0c84b901d695192cfdb22d9ca023163cab8f`
+| 产物名称 | 对应架构 / 适用机型 | 文件大小 | SHA-256 校验和 |
+| :--- | :--- | :---: | :--- |
+| **`FunTorch-v1.0-arm64-v8a.apk`** | 主流 64 位手机推荐 | 1.58 MB | `9bbbebd0026b005fd6705da5c43d83aade0c553fc9309657757d1f99bfdf10db` |
+| **`FunTorch-v1.0-universal.apk`** | 全架构通用包（任意机型即装即用） | 1.63 MB | `443ae55967991632d716a2592be5242b2b108a5d29fd09361d901ede830cd71d` |
+| **`FunTorch-v1.0-armeabi-v7a.apk`** | 老旧 32 位手机兼容 | 1.58 MB | `40e9fd6f301fc3ed8569954bdf7be7a5b88a964a5ee5f8b731f241bdae445543` |
+| **`FunTorch-v1.0-x86_64.apk`** | PC 模拟器 / WSA / 蓝叠 | 1.58 MB | `c315eb3b96c16d044f0717f8563f35871cb329548aac3d0c9948c3722f5abda5` |

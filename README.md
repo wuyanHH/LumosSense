@@ -77,7 +77,7 @@ FunFlashlight/
 
 - **编译工具链**：Gradle 9.x + Android Gradle Plugin 9.0.1 + Kotlin 2.3.20 + Jetpack Compose
 - **目标 SDK**：`compileSdk = 36`, `targetSdk = 36`, `minSdk = 24` (Android 7.0+)
-- **架构专精**：针对主流 64 位芯片深度精简打包 (`arm64-v8a`)
+- **架构支持**：支持主流 64 位 (`arm64-v8a`)、老旧 32 位 (`armeabi-v7a`)、PC 模拟器 (`x86_64`) 与全架构通用包 (`universal`)
 - **构建 Release 发布包**：
   ```bash
   ./gradlew assembleRelease
@@ -87,7 +87,7 @@ FunFlashlight/
   ./gradlew assembleDebug
   ```
 - **发布产物归档**：
-  - 正式发布包：`dist/FunTorch-v1.0-release.apk` (版本号 1.0, Build 1)
-  - 产物体积：约 **4.03 MB** (经 R8 深度优化与资源收缩)
+  - 正式发布包：`release/v1.0/FunTorch-v1.0-arm64-v8a.apk` (版本号 1.0, Build 1)
+  - 产物体积：单包仅约 **1.58 MB** (经 R8 深度剪枝与资源收缩)
 
 

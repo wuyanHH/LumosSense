@@ -1,6 +1,3 @@
-# Keep Jetpack Compose & StateFlow
--keep class androidx.compose.** { *; }
--keep class com.example.lumossense.viewmodel.** { *; }
--keep class com.example.lumossense.data.** { *; }
--keep class com.example.lumossense.ui.** { *; }
--dontwarn androidx.compose.**
+# Add project specific ProGuard rules here.
+# By default, the flags in this file are appended to flags specified
+# in defaultProguardFile("proguard-android-optimize.txt")
