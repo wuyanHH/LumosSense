@@ -1,0 +1,1 @@
+894c63ab6587995db550de6c241c0c84b901d695192cfdb22d9ca023163cab8f  FunTorch-v1.0-arm64-v8a.apk
