@@ -85,30 +85,32 @@ object BrightnessCalculator {
     }
 
     /**
-     * 计算原版「按压手电」脉冲包络因子 [0.0f, 1.0f]
-     *
-     * 手感完全还原 v1.0 原味：
-     * - 按下后 [attackTimeMs]（默认 50ms）内极速线性冲高至 100%；
-     * - 随后保持 [holdTimeMs] 毫秒满亮；
-     * - 之后在 [decayTimeMs] 毫秒内按平方曲线优雅慢衰减至 0%。
-     * 按住连发或多次轻按会不断刷新触发时间戳，自然续充高亮！
+     * 手压发电储能充能叠加：每次捏压压柄或按音量键累加一次能量 [0.0f, 1.0f]
      */
-    fun calculatePressPulseFactor(
-        elapsedSinceTriggerMs: Long,
+    fun calculatePressChargeAdd(
+        currentEnergy: Float,
+        chargePerPress: Float = 0.36f
+    ): Float {
+        return (currentEnergy + chargePerPress).coerceIn(0f, 1f)
+    }
+
+    /**
+     * 手压发电储能放电衰减步进：
+     * - 能量归零时直接返回 0；
+     * - 距上次按压未满 [holdTimeMs] 时保持当前能量；
+     * - 超过 [holdTimeMs] 后按真实帧间隔 [deltaMs] 柔和放电衰减（余晖拖尾更自然）。
+     */
+    fun calculatePressDecayStep(
+        currentEnergy: Float,
+        elapsedSinceLastPressMs: Long,
         holdTimeMs: Long,
         decayTimeMs: Long,
-        attackTimeMs: Long = 50L
+        deltaMs: Long
     ): Float {
-        if (elapsedSinceTriggerMs < 0L) return 0f
-        if (elapsedSinceTriggerMs < attackTimeMs) {
-            return (elapsedSinceTriggerMs.toFloat() / attackTimeMs.toFloat()).coerceIn(0f, 1f)
-        }
-        if (elapsedSinceTriggerMs < attackTimeMs + holdTimeMs) {
-            return 1.0f
-        }
-        val decayElapsed = (elapsedSinceTriggerMs - (attackTimeMs + holdTimeMs)).toFloat()
-        val safeDecay = decayTimeMs.coerceAtLeast(1L).toFloat()
-        val ratio = (1.0f - (decayElapsed / safeDecay)).coerceIn(0f, 1f)
-        return ratio * ratio
+        if (currentEnergy <= 0f) return 0f
+        if (elapsedSinceLastPressMs < holdTimeMs) return currentEnergy.coerceIn(0f, 1f)
+        val safeDecay = decayTimeMs.coerceAtLeast(100L).toFloat()
+        val drop = (deltaMs.coerceAtLeast(1L).toFloat() / safeDecay) * (0.38f + 0.62f * currentEnergy)
+        return (currentEnergy - drop).coerceAtLeast(0f)
     }
 }

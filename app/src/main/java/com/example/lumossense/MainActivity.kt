@@ -1,6 +1,7 @@
 package com.example.lumossense
 
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -35,6 +36,9 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         super.onCreate(savedInstanceState)
 
         setContent {
@@ -60,14 +64,16 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * 按压手电筒模式：原汁原味还原 v1.0 物理按键脉冲手感
-     * 按下即刻极速亮起（长按连发自然续充高亮），松手自动进入保持与慢衰减，同时彻底屏蔽系统音量条。
+     * 按压手电筒模式：按下物理音量键即刻点亮一次，随后进入保持与慢衰减曲线；
+     * 过滤长按产生的重复按键事件 (repeatCount > 0)，防止长按一直续充高亮，同时屏蔽系统音量条。
      */
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         val currentState = viewModel.uiState.value
         if (currentState.selectedMode == FlashlightMode.PRESS) {
             if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-                viewModel.triggerPress()
+                if ((event?.repeatCount ?: 0) == 0) {
+                    viewModel.triggerPress()
+                }
                 return true
             }
         }

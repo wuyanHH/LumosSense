@@ -37,17 +37,12 @@ import com.example.lumossense.ui.theme.DarkSurfaceVariant
 import com.example.lumossense.ui.theme.NeonGold
 import com.example.lumossense.ui.theme.TextMuted
 import com.example.lumossense.ui.theme.TextPrimary
-import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * 单数值调节滑块 (支持点击数字胶囊弹窗精确键盘键入)
+ * 纯整数单数值调节滑块（支持点击数字胶囊弹窗输入整数）
  *
- * @param value 当前数值
- * @param onValueChange 数值变动回调
- * @param valueRange 允许的数值取值范围
- * @param label 控件标题
- * @param unit 物理单位
- * @param accentColor 强调色
+ * 彻底杜绝小数点显示与输入，拖动回调仅在整数值变化时发射。
  */
 @Composable
 fun NumericValueInputSlider(
@@ -59,6 +54,9 @@ fun NumericValueInputSlider(
     accentColor: Color = NeonGold,
     modifier: Modifier = Modifier
 ) {
+    val minInt = valueRange.start.roundToInt()
+    val maxInt = valueRange.endInclusive.roundToInt()
+    val currentInt = value.roundToInt().coerceIn(minInt, maxInt)
 
     var showInputDialog by remember { mutableStateOf(false) }
     var inputString by remember { mutableStateOf("") }
@@ -80,7 +78,6 @@ fun NumericValueInputSlider(
             )
             Spacer(modifier = Modifier.weight(1f))
 
-            // 数字可点击胶囊，点击后弹出手动键盘输入框
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -88,13 +85,13 @@ fun NumericValueInputSlider(
                     .background(DarkSurfaceVariant)
                     .border(1.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                     .clickable {
-                        inputString = if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
+                        inputString = currentInt.toString()
                         showInputDialog = true
                     }
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (value % 1f == 0f) "${value.toInt()}" else String.format(Locale.US, "%.1f", value),
+                    text = currentInt.toString(),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = accentColor
@@ -113,9 +110,14 @@ fun NumericValueInputSlider(
         Spacer(modifier = Modifier.height(2.dp))
 
         Slider(
-            value = value.coerceIn(valueRange.start, valueRange.endInclusive),
-            onValueChange = onValueChange,
-            valueRange = valueRange,
+            value = currentInt.toFloat(),
+            onValueChange = { raw ->
+                val rounded = raw.roundToInt().coerceIn(minInt, maxInt)
+                if (rounded != currentInt) {
+                    onValueChange(rounded.toFloat())
+                }
+            },
+            valueRange = minInt.toFloat()..maxInt.toFloat(),
             colors = SliderDefaults.colors(
                 thumbColor = accentColor,
                 activeTrackColor = accentColor,
@@ -125,14 +127,13 @@ fun NumericValueInputSlider(
         )
     }
 
-    // 手动键盘输入对话框
     if (showInputDialog) {
         AlertDialog(
             onDismissRequest = { showInputDialog = false },
             containerColor = DarkSurface,
             title = {
                 Text(
-                    text = "手动精确输入 - $label",
+                    text = "输入 $label",
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary
@@ -141,14 +142,17 @@ fun NumericValueInputSlider(
             text = {
                 Column {
                     Text(
-                        text = "有效范围: ${valueRange.start.toInt()} ~ ${valueRange.endInclusive.toInt()} $unit",
+                        text = "整数范围: $minInt ~ $maxInt $unit",
                         fontSize = 12.sp,
                         color = TextMuted
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
                         value = inputString,
-                        onValueChange = { inputString = it },
+                        onValueChange = { text ->
+                            // 仅接受纯数字输入
+                            inputString = text.filter { it.isDigit() }
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
@@ -164,14 +168,14 @@ fun NumericValueInputSlider(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val parsed = inputString.replace(',', '.').toFloatOrNull()
+                        val parsed = inputString.toIntOrNull()
                         if (parsed != null) {
-                            onValueChange(parsed.coerceIn(valueRange.start, valueRange.endInclusive))
+                            onValueChange(parsed.coerceIn(minInt, maxInt).toFloat())
                         }
                         showInputDialog = false
                     }
                 ) {
-                    Text(text = "确定输入", color = accentColor, fontWeight = FontWeight.Bold)
+                    Text(text = "确定", color = accentColor, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

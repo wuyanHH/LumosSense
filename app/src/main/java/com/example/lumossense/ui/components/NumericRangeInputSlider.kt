@@ -40,15 +40,12 @@ import com.example.lumossense.ui.theme.DarkSurfaceVariant
 import com.example.lumossense.ui.theme.NeonGold
 import com.example.lumossense.ui.theme.TextMuted
 import com.example.lumossense.ui.theme.TextPrimary
-import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * 双触点范围调节滑块 (支持点击数字胶囊弹窗精确键盘键入)
+ * 纯整数双触点范围调节滑块（支持点击数字胶囊输入整数）
  *
- * 优化亮点：
- * 1. 使用 `weight(1f)` 居中自适应排布左右两个数值胶囊，窄屏与大字体下绝不溢出边界；
- * 2. 增加 [minGap] 与 ViewModel 区间约束完全一致；
- * 3. 数字格式化统一指定 [Locale.US]，避免欧系区域逗号小数点导致 `toFloatOrNull()` 解析失败。
+ * 彻底杜绝小数点显示与输入，窄屏下双胶囊自适应排布绝不溢出。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +62,12 @@ fun NumericRangeInputSlider(
     accentColor: Color = NeonGold,
     modifier: Modifier = Modifier
 ) {
+    val rangeStart = totalRange.start.roundToInt()
+    val rangeEnd = totalRange.endInclusive.roundToInt()
+    val gapInt = minGap.roundToInt().coerceAtLeast(1)
+    val currentMin = minValue.roundToInt().coerceIn(rangeStart, rangeEnd)
+    val currentMax = maxValue.roundToInt().coerceIn(rangeStart, rangeEnd)
+
     var activeInputType by remember { mutableStateOf<InputType?>(null) }
     var inputString by remember { mutableStateOf("") }
 
@@ -84,7 +87,6 @@ fun NumericRangeInputSlider(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 自适应并排双数值胶囊
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -92,12 +94,12 @@ fun NumericRangeInputSlider(
         ) {
             RangeValueChip(
                 prefix = "$minLabel: ",
-                value = minValue,
+                value = currentMin,
                 unit = unit,
                 valueColor = accentColor,
                 borderColor = accentColor.copy(alpha = 0.55f),
                 onClick = {
-                    inputString = formatNumericInput(minValue)
+                    inputString = currentMin.toString()
                     activeInputType = InputType.MIN
                 },
                 modifier = Modifier.weight(1f)
@@ -107,12 +109,12 @@ fun NumericRangeInputSlider(
 
             RangeValueChip(
                 prefix = "$maxLabel: ",
-                value = maxValue,
+                value = currentMax,
                 unit = unit,
                 valueColor = TextPrimary,
                 borderColor = TextMuted.copy(alpha = 0.45f),
                 onClick = {
-                    inputString = formatNumericInput(maxValue)
+                    inputString = currentMax.toString()
                     activeInputType = InputType.MAX
                 },
                 modifier = Modifier.weight(1f)
@@ -122,19 +124,23 @@ fun NumericRangeInputSlider(
         Spacer(modifier = Modifier.height(4.dp))
 
         RangeSlider(
-            value = minValue.coerceIn(totalRange.start, totalRange.endInclusive)..maxValue.coerceIn(totalRange.start, totalRange.endInclusive),
+            value = currentMin.toFloat()..currentMax.toFloat(),
             onValueChange = { range ->
-                val start = range.start
-                val end = range.endInclusive
-                if (end - start >= minGap) {
-                    onRangeChange(start, end)
+                val start = range.start.roundToInt()
+                val end = range.endInclusive.roundToInt()
+                if (end - start >= gapInt) {
+                    if (start != currentMin || end != currentMax) {
+                        onRangeChange(start.toFloat(), end.toFloat())
+                    }
                 } else {
-                    val safeEnd = (start + minGap).coerceAtMost(totalRange.endInclusive)
-                    val safeStart = (safeEnd - minGap).coerceAtLeast(totalRange.start)
-                    onRangeChange(safeStart, safeEnd)
+                    val safeEnd = (start + gapInt).coerceAtMost(rangeEnd)
+                    val safeStart = (safeEnd - gapInt).coerceAtLeast(rangeStart)
+                    if (safeStart != currentMin || safeEnd != currentMax) {
+                        onRangeChange(safeStart.toFloat(), safeEnd.toFloat())
+                    }
                 }
             },
-            valueRange = totalRange,
+            valueRange = rangeStart.toFloat()..rangeEnd.toFloat(),
             colors = SliderDefaults.colors(
                 activeTrackColor = accentColor,
                 inactiveTrackColor = DarkSurfaceVariant
@@ -159,15 +165,17 @@ fun NumericRangeInputSlider(
             text = {
                 Column {
                     Text(
-                        text = "可选区间范围: ${totalRange.start.toInt()} ~ ${totalRange.endInclusive.toInt()} $unit (最小间距 ${minGap.toInt()})",
+                        text = "整数范围: $rangeStart ~ $rangeEnd $unit (最小间距 $gapInt)",
                         fontSize = 12.sp,
                         color = TextMuted
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
                         value = inputString,
-                        onValueChange = { inputString = it },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        onValueChange = { text ->
+                            inputString = text.filter { it.isDigit() }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
@@ -182,14 +190,14 @@ fun NumericRangeInputSlider(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val parsed = inputString.replace(',', '.').toFloatOrNull()
+                        val parsed = inputString.toIntOrNull()
                         if (parsed != null) {
                             if (type == InputType.MIN) {
-                                val newMin = parsed.coerceIn(totalRange.start, (maxValue - minGap).coerceAtLeast(totalRange.start))
-                                onRangeChange(newMin, maxValue)
+                                val newMin = parsed.coerceIn(rangeStart, (currentMax - gapInt).coerceAtLeast(rangeStart))
+                                onRangeChange(newMin.toFloat(), currentMax.toFloat())
                             } else {
-                                val newMax = parsed.coerceIn((minValue + minGap).coerceAtMost(totalRange.endInclusive), totalRange.endInclusive)
-                                onRangeChange(minValue, newMax)
+                                val newMax = parsed.coerceIn((currentMin + gapInt).coerceAtMost(rangeEnd), rangeEnd)
+                                onRangeChange(currentMin.toFloat(), newMax.toFloat())
                             }
                         }
                         activeInputType = null
@@ -210,7 +218,7 @@ fun NumericRangeInputSlider(
 @Composable
 private fun RangeValueChip(
     prefix: String,
-    value: Float,
+    value: Int,
     unit: String,
     valueColor: Color,
     borderColor: Color,
@@ -236,7 +244,7 @@ private fun RangeValueChip(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = if (value % 1f == 0f) "${value.toInt()}" else String.format(Locale.US, "%.1f", value),
+            text = value.toString(),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = valueColor,
@@ -254,10 +262,6 @@ private fun RangeValueChip(
             )
         }
     }
-}
-
-private fun formatNumericInput(value: Float): String {
-    return if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
 }
 
 private enum class InputType { MIN, MAX }

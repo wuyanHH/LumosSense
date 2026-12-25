@@ -10,7 +10,6 @@ import android.view.WindowManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,11 +19,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,13 +31,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -51,7 +46,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -60,70 +54,63 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.example.lumossense.data.preference.ScreenLightTone
+import com.example.lumossense.data.torch.DimmingCurve
+import com.example.lumossense.data.torch.TorchBrightnessMapper
 import com.example.lumossense.ui.components.AnimatedDialogCard
 import com.example.lumossense.ui.components.AppSettingsSheet
+import com.example.lumossense.ui.components.AtmosphericTorchStage
+import com.example.lumossense.ui.components.BeamWaveArcIndicator
 import com.example.lumossense.ui.components.CompactInstrumentPowerButton
 import com.example.lumossense.ui.components.CompassGaugeView
 import com.example.lumossense.ui.components.ModeGridListSheet
-import com.example.lumossense.ui.components.ModeNavigationBar
 import com.example.lumossense.ui.components.ModeParamsSheet
 import com.example.lumossense.ui.components.PitchGaugeView
-import com.example.lumossense.ui.components.PowerButton
-import com.example.lumossense.ui.components.SensorEnergyRing
-import com.example.lumossense.ui.theme.AmberOrange
 import com.example.lumossense.ui.theme.AppIcons
 import com.example.lumossense.ui.theme.DarkBackground
-import com.example.lumossense.ui.theme.DarkSurface
 import com.example.lumossense.ui.theme.DarkSurfaceVariant
+import com.example.lumossense.ui.theme.MidnightBottom
+import com.example.lumossense.ui.theme.MidnightTop
 import com.example.lumossense.ui.theme.NeonGold
 import com.example.lumossense.ui.theme.TextMuted
 import com.example.lumossense.ui.theme.TextPrimary
 import com.example.lumossense.util.MorseCodeUtil
-import com.example.lumossense.viewmodel.BrightnessCalculator
 import com.example.lumossense.viewmodel.FlashlightMode
 import com.example.lumossense.viewmodel.FlashlightUiState
 import com.example.lumossense.viewmodel.FlashlightViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * 趣味手电筒主交互大屏
+ * 趣味手电筒全屏纯净主交互界面
  *
- * 视觉与交互特性：
- * 1. 零抖动精密液态调光 HUD：移除多余常驻细条，滑动时显现固定尺寸（58×236dp）的等宽数字调光胶囊，
- *    直接绑定手势实时值 `liveDragRatio` 与迟滞开关阈值，彻底根除滑动抖动与尺寸跳变；
- * 2. 双入口职责彻底解耦：右上角齿轮打开「全局设置 AppSettingsSheet」；底部数据胶囊采用滑块微调图标
- *    `AppIcons.Tune`，点击打开轻量「当前模式微调 ModeParamsSheet」；
- * 3. 原汁原味还原「按压手电」脉冲手感（按下即刻极速亮起，松手保持并慢衰减）；
- * 4. 方向感模式切换动效与统一的弹性缩放对话框动效。
+ * 极简构图哲学：
+ * 1. 顶部 100% 留白：彻底移除常驻标题与齿轮按钮，冷月光束纯净直抵天幕；
+ * 2. 调光才现身：光波弧形亮度指示器仅在上下滑动调光时淡入，距离灯头越远亮度越高；
+ * 3. 底部极简悬浮控制坞：三段式单行 40dp 磨砂胶囊（左：参数微调｜中：模式名+状态+上滑抽屉｜右：全局设置），
+ *    告别常驻大卡片导航栏，把全部视觉舞台交还给光学凸透镜手电筒本身。
  */
 @Composable
 fun MainScreen(
@@ -139,23 +126,26 @@ fun MainScreen(
     val currentBrightness by rememberUpdatedState(uiState.normalBrightness)
     val currentMode by rememberUpdatedState(uiState.selectedMode)
     val currentPowerOn by rememberUpdatedState(uiState.isPowerOn)
+    val isDiscreteMode by rememberUpdatedState(uiState.isDiscreteHardwareDimming)
+    val maxStrengthLevel by rememberUpdatedState(uiState.maxTorchStrengthLevel)
 
     var isDimmingActive by remember { mutableStateOf(false) }
-    var showDimmerHud by remember { mutableStateOf(false) }
-    var liveDragRatio by remember { mutableFloatStateOf(uiState.normalBrightness) }
+    var showArcIndicator by remember { mutableStateOf(false) }
     var isFullModeSheetVisible by remember { mutableStateOf(false) }
+    var lastHapticDiscrete by remember { mutableIntStateOf(-1) }
+    var lastHapticBucket by remember { mutableIntStateOf(-1) }
 
+    // 仅在滑动调光时显示光波弧线，松手后延迟 700ms 优雅淡出
     LaunchedEffect(isDimmingActive) {
         if (isDimmingActive) {
-            showDimmerHud = true
-        } else if (showDimmerHud) {
-            delay(650L)
-            showDimmerHud = false
+            showArcIndicator = true
+        } else if (showArcIndicator) {
+            delay(700L)
+            showArcIndicator = false
         }
     }
 
     val hostWindow = remember(context) { context.findActivity()?.window }
-
     KeepScreenOnEffect(hostWindow = hostWindow, viewModel = viewModel, isPowerOn = uiState.isPowerOn)
     FallbackWindowBrightnessEffect(
         hostWindow = hostWindow,
@@ -166,9 +156,7 @@ fun MainScreen(
     val micPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
-        if (isGranted) {
-            viewModel.startAudioListeningIfPermitted()
-        }
+        if (isGranted) viewModel.startAudioListeningIfPermitted()
     }
 
     LaunchedEffect(uiState.selectedMode, uiState.isPowerOn) {
@@ -185,133 +173,131 @@ fun MainScreen(
         }
     }
 
-    // 绝对零抖动垂直无级调光手势：手势驱动独立的 liveDragRatio，底部引入单向迟滞防边界横跳
+    // 统一的亮度比率应用函数：
+    // - 常规模式下若硬件为低档位离散调光（如 4 档），上下滑动按物理档位分段吸附；
+    // - 展示与屏幕光束依然忠实依据设定的百分比亮度呈现 100 级视觉光感。
+    fun applyDimmerRatio(ratio: Float) {
+        val clamped = ratio.coerceIn(0f, 1f)
+        if (currentMode == FlashlightMode.NORMAL && isDiscreteMode) {
+            val maxL = maxStrengthLevel.coerceAtLeast(1)
+            val targetLevel = (clamped * maxL).roundToInt().coerceIn(0, maxL)
+            if (targetLevel != lastHapticDiscrete) {
+                lastHapticDiscrete = targetLevel
+                viewModel.setDiscreteTorchLevel(targetLevel, persist = false)
+                val feedback = if (targetLevel == 0) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CONTEXT_CLICK
+                view.performHapticFeedback(feedback)
+            }
+            return
+        }
+
+        val targetPercent = (clamped * 100f).roundToInt().coerceIn(5, 100)
+        if (currentMode == FlashlightMode.NORMAL) {
+            when {
+                clamped < 0.02f && currentPowerOn -> {
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    viewModel.turnOffFromDimmer()
+                }
+                clamped >= 0.05f -> {
+                    if (!currentPowerOn) {
+                        view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                        viewModel.ensurePowerOnForNormalDimming()
+                    }
+                    viewModel.setNormalBrightnessPercent(targetPercent, persist = false)
+                }
+            }
+        } else {
+            viewModel.setNormalBrightnessPercent(targetPercent, persist = false)
+        }
+
+        val bucket = (targetPercent / 5) * 5
+        if (bucket != lastHapticBucket) {
+            lastHapticBucket = bucket
+            val feedback = if (bucket <= 5 || bucket >= 100) HapticFeedbackConstants.CONTEXT_CLICK else HapticFeedbackConstants.CLOCK_TICK
+            view.performHapticFeedback(feedback)
+        }
+    }
+
     val verticalDimmerModifier = Modifier.pointerInput(dragRangePx) {
         var gestureValue = 1.0f
-        var isOffInGesture = false
-        var lastTickStep = -1
-
         detectVerticalDragGestures(
             onDragStart = {
-                isOffInGesture = (!currentPowerOn && currentMode == FlashlightMode.NORMAL)
-                gestureValue = if (isOffInGesture) 0f else currentBrightness
-                liveDragRatio = gestureValue
-                lastTickStep = (gestureValue * 20f).roundToInt()
                 isDimmingActive = true
+                val maxL = maxStrengthLevel.coerceAtLeast(1)
+                val startLevel = if (currentMode == FlashlightMode.NORMAL && !currentPowerOn) {
+                    0
+                } else if (isDiscreteMode) {
+                    TorchBrightnessMapper.brightnessToLevel(currentBrightness, maxL, DimmingCurve.ADAPTIVE)
+                } else {
+                    0
+                }
+                // 按当前真实档位与刻度桶初始化震动基准，避免首次滑动 1px 就触发无变化的空震动
+                lastHapticDiscrete = startLevel
+                lastHapticBucket = if (currentMode == FlashlightMode.NORMAL && !currentPowerOn) {
+                    0
+                } else {
+                    ((currentBrightness * 100f).roundToInt().coerceIn(5, 100) / 5) * 5
+                }
+                gestureValue = if (currentMode == FlashlightMode.NORMAL && !currentPowerOn) {
+                    0f
+                } else if (currentMode == FlashlightMode.NORMAL && isDiscreteMode) {
+                    startLevel.toFloat() / maxL.toFloat()
+                } else {
+                    currentBrightness
+                }
             },
             onDragEnd = {
                 isDimmingActive = false
-                if (!isOffInGesture) {
-                    viewModel.persistNormalBrightness()
-                }
+                viewModel.persistNormalBrightness()
             },
             onDragCancel = {
                 isDimmingActive = false
-                if (!isOffInGesture) {
-                    viewModel.persistNormalBrightness()
-                }
+                viewModel.persistNormalBrightness()
             },
             onVerticalDrag = { change, dragAmount ->
                 change.consume()
                 val delta = -dragAmount / dragRangePx
-                val next = (gestureValue + delta).coerceIn(0f, 1f)
-                gestureValue = next
-                liveDragRatio = next
-
-                if (currentMode == FlashlightMode.NORMAL) {
-                    when {
-                        // 迟滞熄灭：低于 2% 柔和关灯
-                        !isOffInGesture && next < 0.02f -> {
-                            isOffInGesture = true
-                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            viewModel.turnOffFromDimmer()
-                        }
-                        // 迟滞唤醒：高于 5% 重新点亮并平滑跟踪
-                        isOffInGesture && next >= 0.05f -> {
-                            isOffInGesture = false
-                            view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-                            viewModel.ensurePowerOnForNormalDimming()
-                            viewModel.setNormalBrightness(next, persist = false)
-                        }
-                        !isOffInGesture -> {
-                            viewModel.setNormalBrightness(next.coerceIn(0.05f, 1f), persist = false)
-                        }
-                    }
-                } else {
-                    val clamped = next.coerceIn(0.05f, 1f)
-                    gestureValue = clamped
-                    liveDragRatio = clamped
-                    viewModel.setNormalBrightness(clamped, persist = false)
-                }
-
-                val tickStep = (gestureValue * 20f).roundToInt()
-                if (tickStep != lastTickStep) {
-                    lastTickStep = tickStep
-                    val feedback = if (tickStep <= 0 || tickStep >= 20) {
-                        HapticFeedbackConstants.CONTEXT_CLICK
-                    } else {
-                        HapticFeedbackConstants.CLOCK_TICK
-                    }
-                    view.performHapticFeedback(feedback)
-                }
+                gestureValue = (gestureValue + delta).coerceIn(0f, 1f)
+                applyDimmerRatio(gestureValue)
             }
         )
     }
 
+    val isInstrumentMode = (uiState.selectedMode == FlashlightMode.COMPASS || uiState.selectedMode == FlashlightMode.PITCH)
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
-        containerColor = DarkBackground,
-        bottomBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(DarkBackground.copy(alpha = 0.88f))
-                    .border(
-                        width = 1.dp,
-                        color = DarkSurfaceVariant.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)
-                    )
-            ) {
-                ModeNavigationBar(
-                    selectedMode = uiState.selectedMode,
-                    onSelectMode = { viewModel.selectMode(it) },
-                    onOpenFullSheet = { isFullModeSheetVisible = true }
-                )
-            }
-        }
-    ) { innerPadding ->
+        containerColor = MidnightBottom
+    ) { _ ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding())
-                // 按压模式下仅右侧边缘热区响应调光，避免按住按钮微晃误触
-                .then(if (uiState.selectedMode != FlashlightMode.PRESS) verticalDimmerModifier else Modifier)
+                .background(MidnightTop)
+                .then(if (!isInstrumentMode && uiState.selectedMode != FlashlightMode.PRESS) verticalDimmerModifier else Modifier)
         ) {
-            ScreenLightBackgroundLayer(
-                uiState = uiState,
-                viewModel = viewModel
-            )
-
-            Column(modifier = Modifier.fillMaxSize()) {
-                AdaptiveTopHeaderSection(
+            if (!isInstrumentMode) {
+                // 全屏 3D 光学凸透镜手电筒 + 仅调光时显现的光波弧形亮度指示器
+                AtmosphericTorchStageSection(
                     uiState = uiState,
                     viewModel = viewModel,
-                    onOpenGlobalSettings = { viewModel.openAppSettingsSheet() }
+                    showArcIndicator = showArcIndicator
                 )
-
-                if (!uiState.isTorchSupported) {
-                    ScreenFallbackBanner()
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                CenterStageSection(
+            } else {
+                // 罗盘 / 俯仰航空仪表盘模式（移除顶栏后居中留白更舒展）
+                InstrumentStageSection(
                     uiState = uiState,
                     viewModel = viewModel
                 )
+            }
 
-                Spacer(modifier = Modifier.height(18.dp))
-
+            // 底部极简单行悬浮控制坞（支持轻上滑或点击中间胶囊展开全部 9 种玩法）
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(bottom = 14.dp)
+            ) {
                 if (uiState.selectedMode == FlashlightMode.SOS) {
                     MorseVisualizerStrip(
                         morseText = uiState.morseText,
@@ -320,52 +306,20 @@ fun MainScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 24.dp)
                     )
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    SensorValueDisplayCapsule(
-                        uiState = uiState,
-                        viewModel = viewModel,
-                        onOpenModeParams = { viewModel.openModeParamsSheet() }
-                    )
-                }
-
-                Spacer(modifier = Modifier.weight(1.1f))
-            }
-
-            // 按压模式右侧透明边缘调光热区（无任何多余常驻细条）
-            if (uiState.selectedMode == FlashlightMode.PRESS) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .width(44.dp)
-                        .height(260.dp)
-                        .then(verticalDimmerModifier)
-                )
-            }
-
-            // 滑动时才显现的零抖动精密液态光学调光胶囊
-            AnimatedVisibility(
-                visible = showDimmerHud,
-                enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.92f, animationSpec = spring(dampingRatio = 0.8f, stiffness = 500f)),
-                exit = fadeOut(tween(220)) + scaleOut(targetScale = 0.94f, animationSpec = tween(220)),
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 18.dp)
-            ) {
-                VerticalDimmerHud(
-                    liveRatio = liveDragRatio,
-                    maxStrengthLevel = uiState.maxTorchStrengthLevel,
-                    viewModel = viewModel
+                MinimalBottomDock(
+                    uiState = uiState,
+                    viewModel = viewModel,
+                    onOpenModeParams = { viewModel.openModeParamsSheet() },
+                    onOpenModeDrawer = { isFullModeSheetVisible = true },
+                    onOpenAppSettings = { viewModel.openAppSettingsSheet() },
+                    modifier = Modifier.padding(horizontal = 22.dp)
                 )
             }
         }
 
-        // 入口 1（底部数据胶囊）：轻量当前模式微调抽屉
         if (uiState.isModeParamsSheetOpen) {
             ModeParamsSheet(
                 state = uiState,
@@ -374,7 +328,6 @@ fun MainScreen(
             )
         }
 
-        // 入口 2（右上角齿轮）：全局应用设置与硬件诊断抽屉
         if (uiState.isAppSettingsSheetOpen) {
             AppSettingsSheet(
                 state = uiState,
@@ -386,6 +339,8 @@ fun MainScreen(
         ModeGridListSheet(
             isVisible = isFullModeSheetVisible,
             currentMode = uiState.selectedMode,
+            isTorchSupported = uiState.isTorchSupported,
+            maxTorchStrengthLevel = uiState.maxTorchStrengthLevel,
             onModeSelect = { viewModel.selectMode(it) },
             onDismiss = { isFullModeSheetVisible = false }
         )
@@ -395,6 +350,385 @@ fun MainScreen(
                 onConfirm = { viewModel.confirmStrobeWarning() },
                 onDismiss = { viewModel.dismissStrobeWarning() }
             )
+        }
+    }
+}
+
+@Composable
+private fun AtmosphericTorchStageSection(
+    uiState: FlashlightUiState,
+    viewModel: FlashlightViewModel,
+    showArcIndicator: Boolean
+) {
+    val rt by viewModel.realtimeState.collectAsState()
+    val lampYFraction = 0.675f
+
+    val arcRatio = when {
+        uiState.selectedMode == FlashlightMode.NORMAL && !uiState.isPowerOn -> 0f
+        else -> uiState.normalBrightness
+    }
+
+    val arcHintLabel = when {
+        uiState.selectedMode == FlashlightMode.NORMAL && !uiState.isPowerOn -> "已关闭手电"
+        uiState.selectedMode == FlashlightMode.NORMAL && uiState.isDiscreteHardwareDimming -> {
+            val maxL = uiState.maxTorchStrengthLevel.coerceAtLeast(1)
+            val curL = TorchBrightnessMapper.brightnessToLevel(uiState.normalBrightness, maxL, DimmingCurve.ADAPTIVE)
+            "调节亮度 · 第 $curL/$maxL 档"
+        }
+        uiState.selectedMode == FlashlightMode.NORMAL -> "调节亮度"
+        else -> "设置最大亮度上限"
+    }
+
+    val arcDisplayText = when {
+        uiState.selectedMode == FlashlightMode.NORMAL && !uiState.isPowerOn -> "OFF"
+        else -> "${uiState.normalBrightnessPercent}%"
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        AtmosphericTorchStage(
+            isPowerOn = uiState.isPowerOn,
+            smoothBrightness = rt.smoothBrightness,
+            tone = uiState.screenLightTone,
+            isFallbackScreenMode = !uiState.isTorchSupported,
+            isPressMode = (uiState.selectedMode == FlashlightMode.PRESS),
+            pressEnergyRatio = rt.pressEnergyRatio,
+            onTogglePower = { viewModel.togglePower() },
+            onPressTrigger = { viewModel.triggerPress() },
+            lampYFraction = lampYFraction
+        )
+
+        // 光波弧形亮度指示器：静息态完全隐形，仅在滑动调光时淡入并清晰提示当前操作意图
+        BeamWaveArcIndicator(
+            visible = showArcIndicator,
+            valueRatio = arcRatio,
+            hintLabel = arcHintLabel,
+            displayText = arcDisplayText,
+            lampYFraction = lampYFraction
+        )
+    }
+}
+
+@Composable
+private fun InstrumentStageSection(
+    uiState: FlashlightUiState,
+    viewModel: FlashlightViewModel
+) {
+    val rt by viewModel.realtimeState.collectAsState()
+
+    BoxWithConstraints(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MidnightTop)
+            .padding(top = 48.dp, bottom = 92.dp)
+    ) {
+        val gaugeSize = if (maxWidth < 360.dp) 232.dp else 270.dp
+
+        AnimatedContent(
+            targetState = uiState.selectedMode,
+            transitionSpec = {
+                (fadeIn(tween(240)) + scaleIn(initialScale = 0.94f, animationSpec = tween(240)))
+                    .togetherWith(fadeOut(tween(180)) + scaleOut(targetScale = 0.95f, animationSpec = tween(180)))
+            },
+            label = "instrumentTransition"
+        ) { targetMode ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                when (targetMode) {
+                    FlashlightMode.COMPASS -> {
+                        CompassGaugeView(
+                            currentAzimuth = rt.azimuthAngle,
+                            targetAzimuth = uiState.compassTargetAzimuth,
+                            modifier = Modifier.size(gaugeSize)
+                        )
+                    }
+                    else -> {
+                        PitchGaugeView(
+                            pitchAngle = rt.pitchAngle,
+                            modifier = Modifier.size(gaugeSize)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(18.dp))
+                CompactInstrumentPowerButton(
+                    isPowerOn = uiState.isPowerOn,
+                    smoothBrightness = rt.smoothBrightness,
+                    onClick = { viewModel.togglePower() }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * 底部极简单行悬浮控制坞（40dp 统一高度，深空磨砂玻璃质感）
+ *
+ * - 左：圆形参数微调按钮 (`AppIcons.Tune`)
+ * - 中：模式主胶囊（当前模式图标 + 模式名 + 精简实时读数 + 向上展开箭头，支持点击或轻上滑唤出全部玩法抽屉）
+ * - 右：圆形全局设置按钮 (`AppIcons.Settings`)
+ */
+@Composable
+private fun MinimalBottomDock(
+    uiState: FlashlightUiState,
+    viewModel: FlashlightViewModel,
+    onOpenModeParams: () -> Unit,
+    onOpenModeDrawer: () -> Unit,
+    onOpenAppSettings: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val rt by viewModel.realtimeState.collectAsState()
+    val view = LocalView.current
+    // 与外圈储能圆环保持同款无回弹弹簧参数，使底部百分比数字推进与圆环动画 100% 同步流畅
+    val animatedPressRatio by animateFloatAsState(
+        targetValue = rt.pressEnergyRatio.coerceIn(0f, 1f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "dockPressEnergyRatio"
+    )
+
+    val statusText = when {
+        rt.isFlippedDown -> "扣放保护"
+        uiState.selectedMode == FlashlightMode.SOLAR -> "${rt.solarLux.roundToInt()} Lux"
+        uiState.selectedMode == FlashlightMode.WIND -> "${rt.windDb.roundToInt()} dB"
+        uiState.selectedMode == FlashlightMode.SHAKE -> "${rt.shakeGForce.roundToInt()} m/s²"
+        uiState.selectedMode == FlashlightMode.PITCH -> "${rt.pitchAngle.roundToInt()}°"
+        uiState.selectedMode == FlashlightMode.COMPASS -> "${rt.azimuthAngle.roundToInt()}°"
+        uiState.selectedMode == FlashlightMode.SOS -> uiState.morseText.ifBlank { "SOS" }
+        uiState.selectedMode == FlashlightMode.STROBE -> "${uiState.strobeHz.roundToInt()} Hz"
+        uiState.selectedMode == FlashlightMode.PRESS -> if (animatedPressRatio > 0.01f) "充能 ${(animatedPressRatio * 100f).roundToInt()}%" else "捏按充能"
+        uiState.isDiscreteHardwareDimming -> {
+            val curL = if (!uiState.isPowerOn) 0 else {
+                TorchBrightnessMapper.brightnessToLevel(
+                    uiState.normalBrightness,
+                    uiState.maxTorchStrengthLevel,
+                    DimmingCurve.ADAPTIVE
+                )
+            }
+            if (curL > 0) "${uiState.normalBrightnessPercent}% · ${curL}档" else "已关闭"
+        }
+        else -> if (!uiState.isPowerOn) "已关闭" else "${(rt.smoothBrightness * 100f).roundToInt()}%"
+    }
+
+    val dockBg = Color(0xFF0E1320).copy(alpha = 0.62f)
+    val dockBorder = Color.White.copy(alpha = 0.14f)
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .pointerInput(Unit) {
+                var accumulatedDrag = 0f
+                var triggered = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        accumulatedDrag = 0f
+                        triggered = false
+                    },
+                    onVerticalDrag = { _, dragAmount ->
+                        accumulatedDrag += dragAmount
+                        if (!triggered && accumulatedDrag < -26f) {
+                            triggered = true
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            onOpenModeDrawer()
+                        }
+                    }
+                )
+            }
+    ) {
+        // 左侧圆形软件全局设置钮（低频）
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(dockBg)
+                .border(0.75.dp, dockBorder, CircleShape)
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onOpenAppSettings()
+                }
+        ) {
+            Icon(
+                imageVector = AppIcons.Settings,
+                contentDescription = "软件设置",
+                tint = Color.White.copy(alpha = 0.86f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        // 中间主模式胶囊
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            modifier = Modifier
+                .weight(1f)
+                .height(40.dp)
+                .animateContentSize()
+                .clip(CircleShape)
+                .background(dockBg)
+                .border(0.75.dp, dockBorder, CircleShape)
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onOpenModeDrawer()
+                }
+                .padding(horizontal = 14.dp)
+        ) {
+            Icon(
+                imageVector = AppIcons.forMode(uiState.selectedMode),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier.size(15.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = uiState.selectedMode.title,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.94f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = " · ",
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.38f)
+            )
+            Text(
+                text = statusText,
+                fontSize = 12.sp,
+                color = Color.White.copy(alpha = 0.68f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Icon(
+                imageVector = AppIcons.ChevronUp,
+                contentDescription = "展开全部玩法",
+                tint = Color.White.copy(alpha = 0.56f),
+                modifier = Modifier.size(13.dp)
+            )
+        }
+
+        // 右侧圆形功能参数微调钮（高频单手更顺手）
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(dockBg)
+                .border(0.75.dp, dockBorder, CircleShape)
+                .clickable {
+                    view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    onOpenModeParams()
+                }
+        ) {
+            Icon(
+                imageVector = AppIcons.Tune,
+                contentDescription = "功能参数设置",
+                tint = Color.White.copy(alpha = 0.86f),
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MorseVisualizerStrip(
+    morseText: String,
+    viewModel: FlashlightViewModel,
+    modifier: Modifier = Modifier
+) {
+    val rt by viewModel.realtimeState.collectAsState()
+    val sequence = remember(morseText) { MorseCodeUtil.textToMorseSequence(morseText) }
+    val listState = rememberLazyListState()
+
+    val activeGroupIndex = rt.activeMorseGroupIndex
+
+    LaunchedEffect(activeGroupIndex) {
+        if (activeGroupIndex >= 0) {
+            listState.animateScrollToItem(index = activeGroupIndex, scrollOffset = -160)
+        }
+    }
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(Color.Black.copy(alpha = 0.30f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+    ) {
+        LazyRow(
+            state = listState,
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.height(38.dp)
+        ) {
+            itemsIndexed(sequence.groups) { groupIndex, group ->
+                if (group.char == ' ') {
+                    Spacer(modifier = Modifier.width(8.dp))
+                } else {
+                    // 整个字母（含符内短间隔）闪烁期间上方字符保持稳定常亮，不随下方点划一亮一灰
+                    val isGroupActive = (groupIndex == activeGroupIndex)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.height(20.dp)
+                        ) {
+                            Text(
+                                text = group.char.toString(),
+                                style = TextStyle(
+                                    fontSize = 13.sp,
+                                    lineHeight = 14.sp,
+                                    fontWeight = if (isGroupActive) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isGroupActive) Color.White else Color.White.copy(alpha = 0.44f),
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
+                                ),
+                                maxLines = 1
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.height(12.dp)
+                        ) {
+                            group.tokens.forEach { token ->
+                                val isActive = token.timingIndex != null && token.timingIndex == rt.activeMorseTimingIndex
+                                when (token.symbol) {
+                                    '.' -> Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .graphicsLayer {
+                                                val s = if (isActive) 1.24f else 1f
+                                                scaleX = s
+                                                scaleY = s
+                                            }
+                                            .clip(CircleShape)
+                                            .background(if (isActive) Color.White else Color.White.copy(alpha = 0.34f))
+                                    )
+                                    '-' -> Box(
+                                        modifier = Modifier
+                                            .width(16.dp)
+                                            .height(6.dp)
+                                            .graphicsLayer {
+                                                val s = if (isActive) 1.22f else 1f
+                                                scaleX = s
+                                                scaleY = s
+                                            }
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(if (isActive) Color.White else Color.White.copy(alpha = 0.34f))
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -458,587 +792,6 @@ private fun FallbackWindowBrightnessEffect(
 }
 
 @Composable
-private fun ScreenLightBackgroundLayer(
-    uiState: FlashlightUiState,
-    viewModel: FlashlightViewModel
-) {
-    val rt by viewModel.realtimeState.collectAsState()
-    val baseColor = toneBaseColor(uiState.screenLightTone)
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .drawBehind {
-                if (uiState.isScreenLightEnabled && rt.smoothBrightness > 0.01f) {
-                    if (!uiState.isTorchSupported) {
-                        val fallbackAlpha = (rt.smoothBrightness * 0.9f).coerceIn(0f, 0.94f)
-                        drawRect(color = baseColor.copy(alpha = fallbackAlpha))
-                    } else {
-                        val alpha = (rt.smoothBrightness * 0.42f).coerceIn(0f, 0.56f)
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    baseColor.copy(alpha = alpha),
-                                    baseColor.copy(alpha = alpha * 0.28f),
-                                    Color.Transparent
-                                ),
-                                startY = 0f,
-                                endY = size.height * 0.7f
-                            )
-                        )
-                    }
-                }
-            }
-    )
-}
-
-@Composable
-private fun AdaptiveTopHeaderSection(
-    uiState: FlashlightUiState,
-    viewModel: FlashlightViewModel,
-    onOpenGlobalSettings: () -> Unit
-) {
-    val isOverBrightThreshold by remember(viewModel) {
-        viewModel.realtimeState
-            .map { it.smoothBrightness > 0.48f }
-            .distinctUntilChanged()
-    }.collectAsState(initial = false)
-    val isBrightLightSurface = !uiState.isTorchSupported &&
-        uiState.isScreenLightEnabled &&
-        uiState.screenLightTone != ScreenLightTone.RED_NIGHT &&
-        isOverBrightThreshold
-
-    val brandColor = if (isBrightLightSurface) Color(0xFF1A1C22) else NeonGold
-    val titleColor = if (isBrightLightSurface) Color(0xFF111318) else TextPrimary
-    val descColor = if (isBrightLightSurface) Color(0xFF3A3F4A) else TextMuted
-    val settingsBg = if (isBrightLightSurface) Color(0xFF1A1C22).copy(alpha = 0.12f) else DarkSurfaceVariant.copy(alpha = 0.6f)
-    val settingsBorder = if (isBrightLightSurface) Color(0xFF1A1C22).copy(alpha = 0.25f) else DarkSurfaceVariant
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(top = 14.dp, bottom = 10.dp, start = 20.dp, end = 16.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = "趣味手电筒",
-                fontSize = 25.sp,
-                fontWeight = FontWeight.Black,
-                color = brandColor,
-                letterSpacing = 1.sp
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-
-            AnimatedContent(
-                targetState = uiState.selectedMode,
-                transitionSpec = {
-                    val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                    (slideInVertically(tween(220)) { dir * it / 2 } + fadeIn(tween(220)))
-                        .togetherWith(slideOutVertically(tween(160)) { -dir * it / 2 } + fadeOut(tween(160)))
-                },
-                label = "headerTextTransition"
-            ) { targetMode ->
-                Column {
-                    Text(
-                        text = targetMode.title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = titleColor
-                    )
-                    Spacer(modifier = Modifier.height(1.dp))
-                    Text(
-                        text = targetMode.description,
-                        fontSize = 12.sp,
-                        color = descColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        IconButton(
-            onClick = onOpenGlobalSettings,
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(settingsBg)
-                .border(1.dp, settingsBorder, CircleShape)
-        ) {
-            Icon(
-                imageVector = AppIcons.Settings,
-                contentDescription = "全局设置",
-                tint = brandColor,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun CenterStageSection(
-    uiState: FlashlightUiState,
-    viewModel: FlashlightViewModel
-) {
-    val rt by viewModel.realtimeState.collectAsState()
-
-    BoxWithConstraints(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        val gaugeSize = if (maxWidth < 360.dp) 228.dp else 264.dp
-
-        // 带左右方向感的弹性缩放模式切换动效
-        AnimatedContent(
-            targetState = uiState.selectedMode,
-            transitionSpec = {
-                val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                (slideInHorizontally(tween(260)) { dir * it / 8 } +
-                    scaleIn(initialScale = 0.94f, animationSpec = tween(260)) +
-                    fadeIn(tween(240)))
-                    .togetherWith(
-                        slideOutHorizontally(tween(190)) { -dir * it / 8 } +
-                            scaleOut(targetScale = 0.95f, animationSpec = tween(190)) +
-                            fadeOut(tween(170))
-                    )
-            },
-            label = "centerVisualTransition"
-        ) { targetMode ->
-            when (targetMode) {
-                FlashlightMode.COMPASS -> {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        CompassGaugeView(
-                            currentAzimuth = rt.azimuthAngle,
-                            targetAzimuth = uiState.compassTargetAzimuth,
-                            modifier = Modifier.size(gaugeSize)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        CompactInstrumentPowerButton(
-                            isPowerOn = uiState.isPowerOn,
-                            smoothBrightness = rt.smoothBrightness,
-                            onClick = { viewModel.togglePower() }
-                        )
-                    }
-                }
-                FlashlightMode.PITCH -> {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        PitchGaugeView(
-                            pitchAngle = rt.pitchAngle,
-                            modifier = Modifier.size(gaugeSize)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        CompactInstrumentPowerButton(
-                            isPowerOn = uiState.isPowerOn,
-                            smoothBrightness = rt.smoothBrightness,
-                            onClick = { viewModel.togglePower() }
-                        )
-                    }
-                }
-                FlashlightMode.SOLAR, FlashlightMode.WIND, FlashlightMode.SHAKE -> {
-                    val energyRatio = when (targetMode) {
-                        FlashlightMode.SOLAR -> BrightnessCalculator.calculateSolarTarget(
-                            lux = rt.solarLux,
-                            minLux = uiState.solarMinLux,
-                            maxLux = uiState.solarMaxLux,
-                            inverted = uiState.solarInverted,
-                            cap = 1.0f
-                        )
-                        FlashlightMode.WIND -> BrightnessCalculator.calculateWindInput(
-                            db = rt.windDb,
-                            minDb = uiState.windMinDb,
-                            maxDb = uiState.windMaxDb
-                        )
-                        FlashlightMode.SHAKE -> BrightnessCalculator.calculateShakeInput(
-                            gForce = rt.shakeGForce,
-                            minG = uiState.shakeMinG,
-                            maxG = uiState.shakeMaxG
-                        )
-                    }
-                    Box(contentAlignment = Alignment.Center) {
-                        SensorEnergyRing(
-                            valueRatio = energyRatio,
-                            accentColor = NeonGold,
-                            modifier = Modifier
-                                .size(276.dp)
-                                .alpha(if (uiState.isPowerOn) 1f else 0.32f)
-                        )
-                        PowerButton(
-                            isPowerOn = uiState.isPowerOn,
-                            smoothBrightness = rt.smoothBrightness,
-                            isPressMode = false,
-                            onClick = { viewModel.togglePower() }
-                        )
-                    }
-                }
-                FlashlightMode.NORMAL, FlashlightMode.PRESS, FlashlightMode.SOS, FlashlightMode.STROBE -> {
-                    PowerButton(
-                        isPowerOn = uiState.isPowerOn,
-                        smoothBrightness = rt.smoothBrightness,
-                        isPressMode = (targetMode == FlashlightMode.PRESS),
-                        onClick = { viewModel.togglePower() },
-                        onPressTrigger = { viewModel.triggerPress() }
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
- * SOS 模式专属摩斯电码实时高亮节奏条（支持长文本自动跟随当前码元平滑滚动）
- */
-@Composable
-private fun MorseVisualizerStrip(
-    morseText: String,
-    viewModel: FlashlightViewModel,
-    modifier: Modifier = Modifier
-) {
-    val rt by viewModel.realtimeState.collectAsState()
-    val sequence = remember(morseText) { MorseCodeUtil.textToMorseSequence(morseText) }
-    val listState = rememberLazyListState()
-
-    val activeTokenIndex = remember(sequence, rt.activeMorseTimingIndex) {
-        if (rt.activeMorseTimingIndex < 0) -1
-        else sequence.tokens.indexOfFirst { it.timingIndex == rt.activeMorseTimingIndex }
-    }
-
-    LaunchedEffect(activeTokenIndex) {
-        if (activeTokenIndex >= 0) {
-            listState.animateScrollToItem(index = activeTokenIndex, scrollOffset = -120)
-        }
-    }
-
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(DarkSurface.copy(alpha = 0.65f))
-            .border(1.dp, DarkSurfaceVariant.copy(alpha = 0.7f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-    ) {
-        LazyRow(
-            state = listState,
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
-        ) {
-            itemsIndexed(sequence.tokens) { _, token ->
-                when (token.symbol) {
-                    ' ' -> Spacer(modifier = Modifier.width(8.dp))
-                    '.' -> {
-                        val isActive = token.timingIndex != null && token.timingIndex == rt.activeMorseTimingIndex
-                        Box(
-                            modifier = Modifier
-                                .size(if (isActive) 9.dp else 7.dp)
-                                .clip(CircleShape)
-                                .background(if (isActive) NeonGold else TextMuted.copy(alpha = 0.45f))
-                        )
-                    }
-                    '-' -> {
-                        val isActive = token.timingIndex != null && token.timingIndex == rt.activeMorseTimingIndex
-                        Box(
-                            modifier = Modifier
-                                .width(if (isActive) 22.dp else 18.dp)
-                                .height(if (isActive) 9.dp else 7.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (isActive) NeonGold else TextMuted.copy(alpha = 0.45f))
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * 绝对零抖动的精密液态光学调光胶囊
- *
- * 1. 外层锁定 `58dp × 236dp` 绝对固定尺寸，任何数字/状态变化都不会引发 1px 晃动；
- * 2. 液态充能高度直接绑定手势实时值 `liveRatio` 并经无超调弹簧平滑插值，彻底脱离后台 Lerp 拉扯；
- * 3. 顶部采用等宽数字排版 (`tnum`)，底部固定图标与单行微字，排版如仪器表头般纹丝不动。
- */
-@Composable
-private fun VerticalDimmerHud(
-    liveRatio: Float,
-    maxStrengthLevel: Int,
-    viewModel: FlashlightViewModel
-) {
-    val currentTorchLevel by remember(viewModel) {
-        viewModel.realtimeState
-            .map { it.currentTorchLevel }
-            .distinctUntilChanged()
-    }.collectAsState(initial = 0)
-
-    val animatedFill by animateFloatAsState(
-        targetValue = liveRatio.coerceIn(0f, 1f),
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "dimmerFill"
-    )
-    val percent = (liveRatio * 100f).roundToInt().coerceIn(0, 100)
-    val isLit = percent > 0
-
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(58.dp)
-            .height(236.dp)
-            .clip(RoundedCornerShape(29.dp))
-            .background(DarkSurface.copy(alpha = 0.92f))
-            .border(1.dp, DarkSurfaceVariant, RoundedCornerShape(29.dp))
-            .padding(vertical = 12.dp, horizontal = 8.dp)
-    ) {
-        // 顶部等宽数字读数（固定宽与行高，5% ↔ 100% 纹丝不动）
-        Text(
-            text = "$percent%",
-            style = TextStyle(
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isLit) NeonGold else TextMuted,
-                fontFeatureSettings = "tnum",
-                textAlign = TextAlign.Center
-            ),
-            maxLines = 1,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(18.dp)
-        )
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        // 中部液态充能柱（固定高度）
-        Box(
-            contentAlignment = Alignment.BottomCenter,
-            modifier = Modifier
-                .width(36.dp)
-                .weight(1f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(DarkBackground.copy(alpha = 0.72f))
-                .padding(3.dp)
-        ) {
-            if (animatedFill > 0.01f) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(animatedFill.coerceAtLeast(0.05f))
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(NeonGold, AmberOrange)
-                            )
-                        )
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .drawBehind {
-                        listOf(0.25f, 0.5f, 0.75f).forEach { ratio ->
-                            val y = size.height * ratio
-                            drawLine(
-                                color = Color.White.copy(alpha = 0.16f),
-                                start = Offset(size.width * 0.25f, y),
-                                end = Offset(size.width * 0.75f, y),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                        }
-                    }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // 底部固定指示区（图标 + 可选物理档位等宽微字）
-        Icon(
-            imageVector = AppIcons.FlashlightOn,
-            contentDescription = null,
-            tint = if (isLit) NeonGold else TextMuted.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp)
-        )
-        if (maxStrengthLevel > 1) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = if (currentTorchLevel > 0) "L$currentTorchLevel" else "OFF",
-                style = TextStyle(
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = TextMuted,
-                    fontFeatureSettings = "tnum",
-                    textAlign = TextAlign.Center
-                ),
-                maxLines = 1,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
-    }
-}
-
-@Composable
-private fun SensorValueDisplayCapsule(
-    uiState: FlashlightUiState,
-    viewModel: FlashlightViewModel,
-    onOpenModeParams: () -> Unit
-) {
-    val rt by viewModel.realtimeState.collectAsState()
-
-    if (rt.isFlippedDown) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(DarkSurface.copy(alpha = 0.85f))
-                .border(1.dp, NeonGold.copy(alpha = 0.8f), CircleShape)
-                .clickable { onOpenModeParams() }
-                .padding(horizontal = 18.dp, vertical = 8.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = AppIcons.FlashlightOn,
-                    contentDescription = null,
-                    tint = NeonGold,
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "手机扣放保护中",
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = NeonGold,
-                    maxLines = 1
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = "(已熄灭，拿起恢复)",
-                    fontSize = 11.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        return
-    }
-
-    val (icon, textValue, label) = when (uiState.selectedMode) {
-        FlashlightMode.SOLAR -> Triple(
-            AppIcons.Solar,
-            "${rt.solarLux.toInt()} Lux",
-            if (uiState.solarInverted) "暗处补光" else "光强响应"
-        )
-        FlashlightMode.WIND -> Triple(AppIcons.Wind, "${rt.windDb.toInt()} dB", "对着麦克风吹气")
-        FlashlightMode.SHAKE -> Triple(
-            AppIcons.Shake,
-            String.format(Locale.US, "%.1f m/s²", rt.shakeGForce),
-            "加速度手摇"
-        )
-        FlashlightMode.PITCH -> Triple(AppIcons.Pitch, "${rt.pitchAngle.toInt()}°", "仰亮俯灭")
-        FlashlightMode.COMPASS -> Triple(
-            AppIcons.Compass,
-            "${rt.azimuthAngle.toInt()}°",
-            "目标 ${uiState.compassTargetAzimuth.toInt()}°"
-        )
-        FlashlightMode.SOS -> Triple(AppIcons.SOS, uiState.morseText.ifBlank { "SOS" }, "摩斯电码")
-        FlashlightMode.STROBE -> Triple(AppIcons.Strobe, "${uiState.strobeHz.toInt()} Hz", "定格频闪")
-        FlashlightMode.PRESS -> Triple(
-            AppIcons.Press,
-            if (rt.smoothBrightness > 0.05f) "衰减中" else "按压发光",
-            "保持 ${uiState.pressHoldTimeMs}ms · 衰减 ${uiState.pressDecayTimeMs}ms"
-        )
-        FlashlightMode.NORMAL -> {
-            val pct = "${(rt.smoothBrightness * 100f).roundToInt()}%"
-            val levelText = when {
-                uiState.maxTorchStrengthLevel > 1 && rt.currentTorchLevel > 0 ->
-                    "物理级数 ${rt.currentTorchLevel}/${uiState.maxTorchStrengthLevel}"
-                uiState.isTorchSupported && uiState.maxTorchStrengthLevel <= 1 ->
-                    "硬件仅支持双态 · 点此微调"
-                else -> "上下滑动无级调光"
-            }
-            Triple(AppIcons.FlashlightOn, pct, levelText)
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .padding(horizontal = 20.dp)
-            .animateContentSize()
-            .clip(CircleShape)
-            .background(DarkSurface.copy(alpha = 0.72f))
-            .border(1.dp, DarkSurfaceVariant, CircleShape)
-            .clickable { onOpenModeParams() }
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = NeonGold,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = textValue,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "($label)",
-                fontSize = 11.sp,
-                color = TextMuted,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            // 使用三横杠推子微调图标，一眼区分右上角齿轮全局设置
-            Icon(
-                imageVector = AppIcons.Tune,
-                contentDescription = "模式参数微调",
-                tint = NeonGold.copy(alpha = 0.85f),
-                modifier = Modifier.size(15.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScreenFallbackBanner() {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 4.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(DarkSurface.copy(alpha = 0.88f))
-                .border(1.dp, NeonGold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 7.dp)
-        ) {
-            Icon(
-                imageVector = AppIcons.FlashlightOn,
-                contentDescription = null,
-                tint = NeonGold,
-                modifier = Modifier.size(14.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "未检测到后置闪光灯 · 已自动启用屏幕高亮度补光",
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                color = TextPrimary
-            )
-        }
-    }
-}
-
-@Composable
 private fun StrobeSafetyWarningDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
@@ -1064,7 +817,7 @@ private fun StrobeSafetyWarningDialog(
         ) {
             OutlinedButton(
                 onClick = onDismiss,
-                border = androidx.compose.foundation.BorderStroke(1.dp, DarkSurfaceVariant),
+                border = BorderStroke(1.dp, DarkSurfaceVariant),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
@@ -1083,12 +836,6 @@ private fun StrobeSafetyWarningDialog(
             }
         }
     }
-}
-
-private fun toneBaseColor(tone: ScreenLightTone): Color = when (tone) {
-    ScreenLightTone.AMBER -> Color(0xFFFFF6E0)
-    ScreenLightTone.DAYLIGHT -> Color(0xFFFFFFFF)
-    ScreenLightTone.RED_NIGHT -> Color(0xFFD92B2B)
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {

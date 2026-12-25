@@ -4,28 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:pivotX="54"
-        android:pivotY="54"
-        android:rotation="45"
-        android:translateY="2">
-        <!-- 柔光锥体 -->
-        <path
-            android:fillAlpha="0.32"
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M44.5,46 L36,22.5 Q54,19 72,22.5 L63.5,46 Z" />
-        <!-- 精密倒角灯头 -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M42.5,47.5 H65.5 A1.5,1.5 0 0,1 67,49 V51.2 A1.5,1.5 0 0,1 65.5,52.7 L62,56.5 H46 L42.5,52.7 A1.5,1.5 0 0,1 41,51.2 V49 A1.5,1.5 0 0,1 42.5,47.5 Z" />
-        <!-- 筒身与镂空开关槽 -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:fillType="evenOdd"
-            android:pathData="M46,58.2 H62 V75.5 A3.5,3.5 0 0,1 58.5,79 H49.5 A3.5,3.5 0 0,1 46,75.5 Z M54,61.5 A2.2,2.2 0 0,1 56.2,63.7 V66.8 A2.2,2.2 0 0,1 51.8,66.8 V63.7 A2.2,2.2 0 0,1 54,61.5 Z" />
-        <!-- 尾盖环 -->
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M48.7,80.5 H59.3 A1.2,1.2 0 0,1 60.5,81.7 A1.2,1.2 0 0,1 59.3,82.9 H48.7 A1.2,1.2 0 0,1 47.5,81.7 A1.2,1.2 0 0,1 48.7,80.5 Z" />
-    </group>
+    <!-- 严格对齐 72/108 安全区的单色主题图标：柔和光幕 + 3D 圆柱灯头 + 微收筒身 -->
+    <path
+        android:fillAlpha="0.22"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,54 L18,18 L90,18 L70,54 Z" />
+    <!-- 3D 圆柱灯头外轮廓 -->
+    <path
+        android:fillAlpha="0.95"
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,54 A16,2.7 0 1,1 70,54 V59.8 A16,2.7 0 1,1 38,59.8 Z" />
+    <!-- 丝绒微收筒身与镂空圆形电源键 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38.5,58.5 H69.5 C69.5,67 66.8,75 64.8,84 H43.2 C41.2,75 38.5,67 38.5,58.5 Z M54,64.8 A5.2,5.2 0 1,1 54,75.2 A5.2,5.2 0 1,1 54,64.8 Z" />
 </vector>

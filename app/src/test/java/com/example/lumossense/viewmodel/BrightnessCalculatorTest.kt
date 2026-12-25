@@ -41,17 +41,37 @@ class BrightnessCalculatorTest {
     }
 
     @Test
-    fun `按压模式按原版脉冲曲线冲高保持并平方衰减`() {
-        // 冲高阶段 (25ms / 50ms)
-        assertEquals(0.5f, BrightnessCalculator.calculatePressPulseFactor(25L, 500L, 1000L), 0.001f)
-        // 高亮保持期 (50ms ~ 550ms)
-        assertEquals(1.0f, BrightnessCalculator.calculatePressPulseFactor(50L, 500L, 1000L), 0.001f)
-        assertEquals(1.0f, BrightnessCalculator.calculatePressPulseFactor(400L, 500L, 1000L), 0.001f)
-        // 衰减过半 (50 + 500 + 500 = 1050ms) -> (1 - 0.5)^2 = 0.25
-        assertEquals(0.25f, BrightnessCalculator.calculatePressPulseFactor(1050L, 500L, 1000L), 0.001f)
-        // 衰减结束
-        assertEquals(0f, BrightnessCalculator.calculatePressPulseFactor(1600L, 500L, 1000L), 0.001f)
-        // 负数安全防护
-        assertEquals(0f, BrightnessCalculator.calculatePressPulseFactor(-10L, 500L, 1000L), 0.001f)
+    fun `手压发电储能支持反复充能叠加与保持后平滑衰减`() {
+        // 连续 3 次按压逐步充能叠加并钳位至 1.0
+        val e1 = BrightnessCalculator.calculatePressChargeAdd(0f)
+        assertEquals(0.36f, e1, 0.001f)
+        val e2 = BrightnessCalculator.calculatePressChargeAdd(e1)
+        assertEquals(0.72f, e2, 0.001f)
+        val e3 = BrightnessCalculator.calculatePressChargeAdd(e2)
+        assertEquals(1.0f, e3, 0.001f)
+
+        // 保持期内能量不衰减
+        assertEquals(
+            0.72f,
+            BrightnessCalculator.calculatePressDecayStep(0.72f, elapsedSinceLastPressMs = 300L, holdTimeMs = 500L, decayTimeMs = 1500L, deltaMs = 16L),
+            0.001f
+        )
+
+        // 超过保持期后按帧间隔放电下降
+        val decayed = BrightnessCalculator.calculatePressDecayStep(
+            currentEnergy = 0.72f,
+            elapsedSinceLastPressMs = 800L,
+            holdTimeMs = 500L,
+            decayTimeMs = 1500L,
+            deltaMs = 30L
+        )
+        assertEquals(true, decayed < 0.72f && decayed > 0f)
+
+        // 能量为 0 时保持为 0
+        assertEquals(
+            0f,
+            BrightnessCalculator.calculatePressDecayStep(0f, elapsedSinceLastPressMs = 1000L, holdTimeMs = 500L, decayTimeMs = 1500L, deltaMs = 16L),
+            0.001f
+        )
     }
 }

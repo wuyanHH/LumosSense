@@ -61,7 +61,8 @@ class TorchManager(private val context: Context) {
     private var lastStrengthIpcElapsedMs: Long = 0L
     private var isHighFrequencyMode: Boolean = false
     private var dimmingCurve: DimmingCurve = DimmingCurve.ADAPTIVE
-    private var oemCompatMode: Boolean = true
+    // 默认直接调用 turnOnTorchWithStrengthLevel（避免预热先亮默认级再切档导致微闪）
+    private var oemCompatMode: Boolean = false
     private var lastError: String? = null
 
     /**

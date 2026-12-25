@@ -291,7 +291,7 @@ object AppIcons {
         }
     }
 
-    // 14. 参数微调滑块：三条精密推子（用于区分模式微调入口与右上角齿轮全局设置）
+    // 14. 参数微调滑块：三条精密推子（用于区分模式微调入口与全局设置）
     val Tune: ImageVector by lazy {
         buildIcon("Tune") {
             moveTo(4f, 7f); lineTo(13.5f, 7f)
@@ -303,6 +303,24 @@ object AppIcons {
             moveTo(4f, 17f); lineTo(12.5f, 17f)
             moveTo(16.5f, 17f); lineTo(20f, 17f)
             circle(14.5f, 17f, 2f)
+        }
+    }
+
+    // 15. 极简向上展开箭头（用于底部悬浮控制坞指示可点击/上滑展开全部玩法）
+    val ChevronUp: ImageVector by lazy {
+        buildIcon("ChevronUp") {
+            moveTo(7f, 14.5f)
+            lineTo(12f, 9.5f)
+            lineTo(17f, 14.5f)
+        }
+    }
+
+    // 16. 极简向右箭头（用于设置页扁平导航入口行）
+    val ChevronRight: ImageVector by lazy {
+        buildIcon("ChevronRight") {
+            moveTo(9.5f, 7f)
+            lineTo(14.5f, 12f)
+            lineTo(9.5f, 17f)
         }
     }
 
