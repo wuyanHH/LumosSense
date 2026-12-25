@@ -32,12 +32,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.lumossense.ui.theme.CyanAccent
 import com.example.lumossense.ui.theme.DarkSurface
 import com.example.lumossense.ui.theme.DarkSurfaceVariant
 import com.example.lumossense.ui.theme.NeonGold
 import com.example.lumossense.ui.theme.TextMuted
 import com.example.lumossense.ui.theme.TextPrimary
+import java.util.Locale
 
 /**
  * 单数值调节滑块 (支持点击数字胶囊弹窗精确键盘键入)
@@ -88,13 +88,13 @@ fun NumericValueInputSlider(
                     .background(DarkSurfaceVariant)
                     .border(1.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
                     .clickable {
-                        inputString = String.format("%.1f", value).replace(",", ".")
+                        inputString = if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
                         showInputDialog = true
                     }
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
                 Text(
-                    text = if (value % 1f == 0f) "${value.toInt()}" else String.format("%.1f", value),
+                    text = if (value % 1f == 0f) "${value.toInt()}" else String.format(Locale.US, "%.1f", value),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = accentColor
@@ -164,7 +164,7 @@ fun NumericValueInputSlider(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val parsed = inputString.toFloatOrNull()
+                        val parsed = inputString.replace(',', '.').toFloatOrNull()
                         if (parsed != null) {
                             onValueChange(parsed.coerceIn(valueRange.start, valueRange.endInclusive))
                         }

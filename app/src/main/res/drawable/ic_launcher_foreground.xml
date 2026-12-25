@@ -8,28 +8,97 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.88"
-        android:scaleY="0.88"
-        android:translateX="-1.7"
-        android:translateY="1.7"
-        android:rotation="45">
-        <path android:pathData="M45,48 L36,25 Q54,21 72,25 L63,48 Z">
+        android:rotation="45"
+        android:translateY="2">
+
+        <!-- 1. 纯净琥珀金光学光锥（去除 AI 星芒与散落彩点） -->
+        <path android:pathData="M44.5,46.5 L35.5,22 Q54,18.5 72.5,22 L63.5,46.5 Z">
             <aapt:attr name="android:fillColor">
-                <gradient android:startX="54" android:startY="48" android:endX="54" android:endY="22" android:type="linear">
-                    <item android:offset="0.0" android:color="#EBFEF08A"/>
-                    <item android:offset="0.55" android:color="#73FDE047"/>
-                    <item android:offset="1.0" android:color="#0038BDF8"/>
+                <gradient
+                    android:startX="54"
+                    android:startY="47"
+                    android:endX="54"
+                    android:endY="21"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#EBFFF2B2" />
+                    <item android:offset="0.45" android:color="#73FFB703" />
+                    <item android:offset="1.0" android:color="#00FFB703" />
                 </gradient>
             </aapt:attr>
         </path>
-        <path android:fillColor="#FFFFFFFF" android:pathData="M54,27.5 C54.6,31 56,32.4 59.5,33 C56,33.6 54.6,35 54,38.5 C53.4,35 52,33.6 48.5,33 C52,32.4 53.4,31 54,27.5 Z"/>
-        <path android:fillColor="#FFFB7185" android:pathData="M45.5,34 A2,2 0 1,1 45.5,38 A2,2 0 1,1 45.5,34 Z"/>
-        <path android:fillColor="#FF38BDF8" android:pathData="M62.5,33.2 A1.8,1.8 0 1,1 62.5,36.8 A1.8,1.8 0 1,1 62.5,33.2 Z"/>
-        <path android:fillColor="#FF0284C7" android:pathData="M50,75 H58 A2.5,2.5 0 0,1 60.5,77.5 A2.5,2.5 0 0,1 58,80 H50 A2.5,2.5 0 0,1 47.5,77.5 A2.5,2.5 0 0,1 50,75 Z"/>
-        <path android:fillColor="#FFFACC15" android:pathData="M49.5,55 H58.5 A4,4 0 0,1 62.5,59 V73 A4,4 0 0,1 58.5,77 H49.5 A4,4 0 0,1 45.5,73 V59 A4,4 0 0,1 49.5,55 Z"/>
-        <path android:fillColor="#FFFB7185" android:pathData="M42.5,49 L65.5,49 L62.5,56.5 L45.5,56.5 Z"/>
-        <path android:fillColor="#FF38BDF8" android:pathData="M43.75,45.5 H64.25 A2.25,2.25 0 0,1 66.5,47.75 A2.25,2.25 0 0,1 64.25,50 H43.75 A2.25,2.25 0 0,1 41.5,47.75 A2.25,2.25 0 0,1 43.75,45.5 Z"/>
-        <path android:fillColor="#E6FFFBEB" android:pathData="M54,61.5 A3,3 0 0,1 57,64.5 V67.5 A3,3 0 0,1 51,67.5 V64.5 A3,3 0 0,1 54,61.5 Z"/>
-        <path android:fillColor="#FFFB7185" android:pathData="M54,62.7 A2.1,2.1 0 1,1 54,66.9 A2.1,2.1 0 1,1 54,62.7 Z"/>
+
+        <!-- 2. 透镜高光出光口 -->
+        <path
+            android:fillColor="#FFFFF7D6"
+            android:pathData="M45.3,45 H62.7 A1.3,1.3 0 0,1 64,46.3 A1.3,1.3 0 0,1 62.7,47.6 H45.3 A1.3,1.3 0 0,1 44,46.3 A1.3,1.3 0 0,1 45.3,45 Z" />
+
+        <!-- 3. 精密倒角钛金属灯头 -->
+        <path android:pathData="M42.5,47.5 H65.5 A1.5,1.5 0 0,1 67,49 V51.2 A1.5,1.5 0 0,1 65.5,52.7 L62,56.5 H46 L42.5,52.7 A1.5,1.5 0 0,1 41,51.2 V49 A1.5,1.5 0 0,1 42.5,47.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="41"
+                    android:startY="52"
+                    android:endX="67"
+                    android:endY="52"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FFB8C0CC" />
+                    <item android:offset="0.35" android:color="#FFEEF1F6" />
+                    <item android:offset="0.75" android:color="#FF8A92A0" />
+                    <item android:offset="1.0" android:color="#FF5D6470" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 4. 灯头与筒身衔接暗槽 -->
+        <path
+            android:fillColor="#A6121318"
+            android:pathData="M46,56.5 H62 V57.9 H46 Z" />
+
+        <!-- 5. 阳极氧化深空灰圆柱筒身 -->
+        <path android:pathData="M46,57.8 H62 V75.5 A3.5,3.5 0 0,1 58.5,79 H49.5 A3.5,3.5 0 0,1 46,75.5 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="46"
+                    android:startY="68"
+                    android:endX="62"
+                    android:endY="68"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FF3C414D" />
+                    <item android:offset="0.3" android:color="#FF525866" />
+                    <item android:offset="0.75" android:color="#FF262932" />
+                    <item android:offset="1.0" android:color="#FF191B22" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 6. 尾部防滑滚花刻槽 -->
+        <path
+            android:pathData="M48,72.5 H60 M48,75.2 H60"
+            android:strokeColor="#FF181A20"
+            android:strokeLineCap="round"
+            android:strokeWidth="1.2" />
+
+        <!-- 7. 内凹式琥珀金触感开关 -->
+        <path
+            android:fillColor="#FF16181E"
+            android:pathData="M54,61 A2.8,2.8 0 0,1 56.8,63.8 V66.7 A2.8,2.8 0 0,1 51.2,66.7 V63.8 A2.8,2.8 0 0,1 54,61 Z" />
+        <path android:pathData="M54,62.2 A1.8,1.8 0 0,1 55.8,64 V66.5 A1.8,1.8 0 0,1 52.2,66.5 V64 A1.8,1.8 0 0,1 54,62.2 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:startX="52"
+                    android:startY="62"
+                    android:endX="56"
+                    android:endY="68.5"
+                    android:type="linear">
+                    <item android:offset="0.0" android:color="#FFFFD166" />
+                    <item android:offset="1.0" android:color="#FFFB8500" />
+                </gradient>
+            </aapt:attr>
+        </path>
+
+        <!-- 8. 金属尾盖环 -->
+        <path
+            android:fillColor="#FF6E7685"
+            android:pathData="M48.8,80 H59.2 A1.3,1.3 0 0,1 60.5,81.3 A1.3,1.3 0 0,1 59.2,82.6 H48.8 A1.3,1.3 0 0,1 47.5,81.3 A1.3,1.3 0 0,1 48.8,80 Z" />
     </group>
 </vector>

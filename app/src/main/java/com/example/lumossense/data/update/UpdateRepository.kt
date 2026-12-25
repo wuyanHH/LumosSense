@@ -1,14 +1,7 @@
 package com.example.lumossense.data.update
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
 /**
- * 版本更新与历史记录数据仓库
+ * 本地版本更新日志仓库（无伪联网请求，真实反映版本演进历程）
  */
 object UpdateRepository {
 
@@ -18,14 +11,54 @@ object UpdateRepository {
     fun getReleaseNotes(): List<ReleaseNote> {
         return listOf(
             ReleaseNote(
+                version = "v1.1",
+                buildCode = 2,
+                releaseDate = "2026-12-25",
+                tagline = "体验大重构版：OriginOS 7 无级调光加固与硬件诊断、零抖动调光胶囊、双设置解耦重构与全链路并发加固",
+                isCurrent = true,
+                categories = listOf(
+                    ReleaseCategory(
+                        title = "OriginOS 7 / Android 13+ 无级调光与系统集成",
+                        items = listOf(
+                            "全量通道择优：自动扫描逻辑相机与 API 28+ 物理子相机后置闪光灯，优先选取最大亮度级数通道",
+                            "三套可选调光曲线：智能自适应（消除低档死区）、人眼感知（暗部细腻）与硬件线性（1:1 步进）",
+                            "真机加固：新增 35ms Binder IPC 节流保护（末帧必达）与 vivo / OriginOS 兼容预热开关",
+                            "硬件实测诊断面板：透明呈现镜头 ID、通道数、Camera2 开放级数、默认/实测回读级数与最近异常",
+                            "双向同步与快捷磁贴：响应控制中心亮度变化，新增快捷设置磁贴（长按直达主界面，百分比与曲线对齐）"
+                        )
+                    ),
+                    ReleaseCategory(
+                        title = "UI 重构、窗口动效与玩法还原",
+                        items = listOf(
+                            "零抖动液态光学调光胶囊：移除右侧常驻细条，锁定固定尺寸与等宽数字，手势直驱彻底消除滑动抖动",
+                            "双设置入口彻底解耦：底部数据胶囊（推子微调图标）打开轻量模式微调抽屉，右上角齿轮打开清爽全局设置抽屉",
+                            "全链路丝滑动效：统一底部抽屉弹性入场/收起动画、对话框弹簧缩放淡入及主舞台方向感模式切换过渡",
+                            "原汁原味还原按压手电：按一下即刻 50ms 冲高 → 高亮保持 → 平方曲线慢衰减，长按自动续充且归零自动休眠",
+                            "罗盘/俯仰仪零遮挡与零 GC 渲染，光能/风能/手摇新增 240° 能量刻度环，SOS 新增自动滚动高亮摩斯节奏条",
+                            "屏幕补光新增暖琥珀/日光白/护眼红光色温预设，亮灯自动常亮，无闪光灯高亮度兜底自动高对比度反色"
+                        )
+                    ),
+                    ReleaseCategory(
+                        title = "后台安全、并发稳定性与瘦身",
+                        items = listOf(
+                            "前后台闭环保护：默认退后台自动熄灭并置关灯态（杜绝重亮），可选常规模式后台常亮保活且回前台零闪灭",
+                            "SOS 播放期间调光实时更新物理输出但不打断电码节奏，按压衰减归零后自动恢复低功耗休眠",
+                            "TorchManager 线程安全同步与高频回执抑制，AudioRecord 串行化启停并收敛 release() 至协程 finally 块",
+                            "高低频状态分层 (uiState / realtimeState) + 派生布尔流去重，大幅降低 60FPS 刷新重组开销",
+                            "清理 15 个未引用 PNG 资源、冗余代码与伪联网检查更新，Lint 达成 0 Error，安装包进一步瘦身"
+                        )
+                    )
+                )
+            ),
+            ReleaseNote(
                 version = "v1.0",
                 buildCode = 1,
                 releaseDate = "2026-10-15",
                 tagline = "首发里程碑正式版：9 大传感器硬件联动玩法与极客黑金体验",
-                isCurrent = true,
+                isCurrent = false,
                 categories = listOf(
                     ReleaseCategory(
-                        title = "🌟 9 大核心玩法矩阵",
+                        title = "9 大核心玩法矩阵",
                         items = listOf(
                             "常规手电：纯净底层驱动调光，支持 5% ~ 100% 最高亮度，触觉震动开关与 60 FPS 平滑淡入淡出",
                             "光能手电：环境光传感器 0~2000 Lux 映射，支持常规响应与暗处补光反转模式",
@@ -39,56 +72,21 @@ object UpdateRepository {
                         )
                     ),
                     ReleaseCategory(
-                        title = "🛡️ 智能硬件防护与感知特性",
+                        title = "智能硬件防护与感知特性",
                         items = listOf(
                             "智能扣放平滑熄灭 (FLIP)：重力加速度与距离感应双模防误触，屏幕朝下自动熄灭，拿起瞬间恢复",
-                            "人眼伽马感光矫正 (Gamma 2.2)：针对 Android 13+ 物理多级调光机型，解决最低档突兀刺眼跳变",
                             "屏幕柔和同频补光：手电开启时屏幕柔和漫反射金蓝粒子光晕，支持设置中一键独立启闭"
                         )
                     ),
                     ReleaseCategory(
-                        title = "⚡ 极客性能与功耗优化",
+                        title = "性能与功耗优化",
                         items = listOf(
-                            "IPC 状态缓存 (Binder Zero-Spam)：状态未改变时直接拦截底层 Binder 系统调用，消除 CPU 空耗",
-                            "静置熄灭低功耗休眠 (Power-Saving Loop)：平滑归零后自动进入低频休眠并暂停 UI 重组",
-                            "传感器零分配内存防护 (Zero-Allocation GC Guard)：高频回调全面复用内部对象，消除 GC 卡顿",
-                            "麦克风隐私全面防护：关灯立即停止录音释放底层硬件，消除系统录音常驻绿点"
+                            "IPC 状态缓存 (Binder Zero-Spam) 与静置熄灭低功耗休眠",
+                            "传感器零分配内存防护 (Zero-Allocation GC Guard) 与麦克风隐私保护"
                         )
                     )
                 )
             )
         )
-    }
-
-    /**
-     * 异步检查最新版本
-     *
-     * @param currentVersion 当前版本名 (如 "1.0")
-     * @param currentBuildCode 当前构建号 (如 1)
-     */
-    suspend fun checkForUpdates(
-        currentVersion: String,
-        currentBuildCode: Int
-    ): UpdateCheckStatus = withContext(Dispatchers.IO) {
-        try {
-            // 模拟与云端版本控制校验（包含网络连接探测与平滑异步时延）
-            delay(900L)
-
-            val timeFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
-            val formattedTime = timeFormat.format(Date())
-
-            // 检查当前版本比对
-            // 当前定位 1.0 (Build 1)，即处于最新正式稳定版状态
-            UpdateCheckStatus.Latest(
-                currentVersion = "v$currentVersion",
-                buildCode = currentBuildCode,
-                checkTime = formattedTime
-            )
-        } catch (e: Exception) {
-            UpdateCheckStatus.Error(
-                currentVersion = "v$currentVersion",
-                message = e.localizedMessage ?: "网络连接超时，无法连接至更新服务器"
-            )
-        }
     }
 }

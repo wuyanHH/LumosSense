@@ -8,39 +8,41 @@
 
 | 模式标识 | 玩法名称 | 核心联动传感器与物理机制 | 视觉呈现与交互特性 |
 | :--- | :--- | :--- | :--- |
-| **`NORMAL`** | **常规手电** | 纯净底层驱动调光，支持 5% ~ 100% 最高亮度设定 | 触觉震动开关，带 60 FPS 平滑 Fade-in / Fade-out 淡入淡出 |
-| **`SOLAR`** | **光能手电** | 环境光敏感应器 ([`Sensor.TYPE_LIGHT`])，0 ~ 2000 Lux 范围映射 | 支持常规响应与暗处补光反转模式，动态 Lux 仪表盘刻度 |
-| **`WIND`** | **风能手电** | 底层 PCM 原始流音频录制 ([`AudioRecord`]) 吹气气流与声压检测 | 结合 RMS 能量与瞬时峰值，关灯自动挂起麦克风保护隐私 |
+| **`NORMAL`** | **常规手电** | 纯净底层驱动调光，支持 5% ~ 100% 亮度与 OriginOS 7 / Android 13+ 多级调光 | 上下滑动唤出零抖动液态光学调光胶囊，下拉 `< 2%` 迟滞熄灭 |
+| **`SOLAR`** | **光能手电** | 环境光敏感应器 ([`Sensor.TYPE_LIGHT`])，0 ~ 2000 Lux 范围映射 | 外圈 `240°` 发光能量刻度环，支持暗处补光反转模式 |
+| **`WIND`** | **风能手电** | 底层 PCM 原始流音频录制 ([`AudioRecord`]) 吹气声压检测 (30 ~ 90 dB) | 能量刻度环 + 关灯自动释放麦克风保护隐私，快速关开串行防丢 |
 | **`SHAKE`** | **手摇手电** | 三轴加速度计 ([`Sensor.TYPE_ACCELEROMETER`]) G-Force 动能检测 | 模拟机械飞轮惯性：快速蓄能增亮，停止摇晃平滑衰减 |
-| **`PRESS`** | **按压手电** | 屏幕触控或物理音量键 `+/-` 硬件级底层完全拦截 | 50ms 极速冲高，带高亮保持与慢速指数平滑衰减熄灭 |
-| **`PITCH`** | **俯仰手电** | 重力向量三维三角投影计算 Pitch 俯仰姿态角 ([-90°, +90°]) | **航空地平仪仪表盘**：+60° ~ -60° 俯仰标尺阶梯，仰起亮俯倾灭 |
-| **`COMPASS`** | **指南针手电** | 旋转矢量融合传感器 ([`TYPE_ROTATION_VECTOR`]) 360° 罗盘方位 | **航海级罗盘仪表盘**：指向预设目标方位角时触发探照锁定光 |
-| **`SOS`** | **SOS 求救** | 国际通用摩斯电码转换引擎，支持自定义任意长文本 | 智能点划时序生成器 (`. . . - - - . . .`) 应急爆闪广播 |
-| **`STROBE`** | **定格频闪** | 1Hz ~ 30Hz 高频极速微秒级定时调度硬件光脉冲 | 定格旋转风扇叶片与高速下落水滴，无抖动精确占空比控制 |
+| **`PRESS`** | **按压手电** | 屏幕触控或物理音量键 `+/-` 硬件级完全拦截 | 原味脉冲手感：50ms 极速冲高、高亮保持、平方曲线慢衰减，长按自动续充 |
+| **`PITCH`** | **俯仰手电** | 重力向量三维三角投影计算 Pitch 俯仰姿态角 ([-90°, +90°]) | 完整无遮挡**航空地平仪仪表盘** + 下置紧凑开关胶囊 |
+| **`COMPASS`** | **指南针手电** | 旋转矢量融合传感器 ([`TYPE_ROTATION_VECTOR`]) 360° 罗盘方位 | 完整无遮挡**航海级罗盘仪表盘**（零 GC 渲染）+ 目标探照锁定光 |
+| **`SOS`** | **SOS 求救** | 国际通用摩斯电码转换引擎，支持自定义任意文本 | 自动跟随滚动高亮的摩斯点划节奏条，播报期调光不打断节奏 |
+| **`STROBE`** | **定格频闪** | 1Hz ~ 30Hz 高频极速定时调度硬件光脉冲 | 首次进入弹出光敏安全提示，精确占空比定格旋转叶片与水滴 |
 
 ---
 
-## 🛡️ 智能硬件防护与感知特性
+## 🛡️ 智能硬件防护、无级调光与系统集成
 
-- **📱 智能扣放平滑熄灭 (`FLIP`)**：
-  采用重力加速度计与距离感应器双模复合校验。手机屏幕朝下扣放在桌面时 60 FPS 平滑淡出熄灭，保护眼睛与设备电池；拿起手机瞬间无缝淡入恢复。针对躺卧、低头看手机等场景进行了智能死区防误触优化。
-- **👁️ 人眼伽马感光矫正 (`Gamma 2.2`)**：
-  针对 Android 13+ 物理多级调光机型，引入人眼感知幂律矫正，彻底解决物理 LED 最低档突兀跳变与刺眼问题。
-- **💡 屏幕柔和同频补光 (`Screen Light`)**：
-  手电筒开启时屏幕呈现微米级金蓝粒子漫反射光晕，支持在设置中一键独立启闭。
+- **OriginOS 7 / Android 13+ 无级调光深化**：
+  - 自动扫描逻辑相机与 API 28+ 物理子相机中的全部后置闪光灯通道，择优选择最大亮度级数的一路；
+  - 提供 **智能自适应 / 人眼感知 / 硬件线性** 三套调光曲线，搭配 **35ms Binder IPC 节流（末帧必达）** 与 **vivo / OriginOS 兼容预热模式**；
+  - 支持监听系统控制中心 `onTorchStrengthLevelChanged` 双向同步，并在全局设置底部提供 **硬件实测诊断面板**。
+- **快捷设置磁贴 (`FlashlightTileService`)**：
+  - 下拉系统控制中心一键按已保存亮度与曲线启停手电筒，实时同步物理档位百分比，**长按磁贴直达主界面**。
+- **双设置入口彻底解耦**：
+  - 底部实时数据胶囊（推子微调图标）打开 **`ModeParamsSheet`**，聚焦当前模式参数与现场传感器读数；
+  - 右上角齿轮打开 **`AppSettingsSheet`**，清爽管理物理调光曲线、兼容预热、后台常亮、屏幕补光色温与硬件诊断。
+- **智能扣放平滑熄灭 (`FLIP`) & 屏幕补光色温**：
+  - 重力 + 距离双模防误触，扣放自动平滑熄灭；亮灯期间自动挂载 `FLAG_KEEP_SCREEN_ON`；
+  - 屏幕补光支持 **暖琥珀 / 日光白 / 护眼红光** 三种色温预设，无闪光灯兜底高亮度白底时顶栏自动切换高对比度深色文字。
 
 ---
 
-## ⚡ 极客性能与功耗优化
+## ⚡ 极客性能与工程优化
 
-1. **IPC 调用状态缓存 (Binder Zero-Spam)**：
-   在 `TorchManager` 中增加 `lastTorchState` 与 `lastStrengthLevel` 状态缓存，在 60 FPS 平滑循环中若状态未改变则直接拦截底层 Binder 系统 IPC，大幅降低 CPU 开销。
-2. **静置熄灭智能低功耗休眠 (Power-Saving Loop)**：
-   当手电筒处于关闭且平滑亮度已完全归零时，调光循环自动进入低频休眠 (`100ms`)，并暂停发射冗余 UI State，彻底杜绝 Compose 无意义重组与电量发热消耗。
-3. **传感器内存零分配 (Zero-Allocation GC Guard)**：
-   在 `CompassManager` 等高频 GAME 级传感器回调中，将旋转矩阵与方位数组全量提取为类字段复用，彻底消除了高频回调中的临时对象分配与垃圾回收抖动 (GC Churn)。
-4. **麦克风隐私防护 (Microphone Privacy Protection)**：
-   当关闭电源时立即停止麦克风音频录制并释放资源，彻底消除系统通知栏麦克风隐私绿点常驻隐患。
+1. **高低频状态彻底分层**：拆分 `FlashlightUiState` 与 `FlashlightRealtimeState`，并配合派生布尔流 `.map { ... }.distinctUntilChanged()` 根除 60FPS 无谓重组。
+2. **前后台闭环与低功耗休眠**：默认切后台自动熄灭并置关灯态（杜绝重亮）；可选常规模式后台常亮保活且回前台零闪灭；空闲熄灭态进入事件可唤醒休眠。
+3. **线程安全与零 GC 优化**：`TorchManager` 加锁保护并发读写并抑制高频回执误关灯；`AudioRecord` 串行启停并在协程 `finally` 块统一释放；罗盘与俯仰仪预缓存文本与 `Path`。
+4. **R8 深度瘦身与零 Error 质量门禁**：清理 15 个未引用 PNG 资源、冗余逻辑与伪联网检查更新，单包体积仅 **1.45 MB**，单元测试 **12/12 通过**，`lintDebug` **0 Error**。
 
 ---
 
@@ -52,42 +54,45 @@ FunFlashlight/
 │   ├── src/main/
 │   │   ├── java/com/example/lumossense/
 │   │   │   ├── data/
-│   │   │   │   ├── preference/             # 用户个性化配置持久化 (FlashlightPreferences)
-│   │   │   │   ├── sensor/                 # 6大传感器硬件驱动 (Light, Audio, Shake, Pitch, Compass, Flip)
-│   │   │   │   └── torch/                  # 闪光灯底层 HAL 驱动与伽马矫正 (TorchManager)
+│   │   │   │   ├── preference/             # 偏好持久化与色温枚举 (FlashlightPreferences)
+│   │   │   │   ├── sensor/                 # 6 大传感器驱动 (Light, Audio, Shake, Pitch, Compass, Flip)
+│   │   │   │   ├── torch/                  # 闪光灯驱动、调光曲线映射与硬件诊断 (TorchManager, TorchBrightnessMapper)
+│   │   │   │   └── update/                 # 本地版本演进日志仓库 (UpdateModels, UpdateRepository)
+│   │   │   ├── service/                    # 系统快捷设置磁贴 (FlashlightTileService)
 │   │   │   ├── ui/
-│   │   │   │   ├── components/             # 仪表盘、罗盘、波轮滑块、模式抽屉与触感大按键
+│   │   │   │   ├── components/             # 仪表盘、零抖动调光控件、双设置抽屉与公共动效组件
 │   │   │   │   ├── screens/                # 沉浸式主交互大屏 (MainScreen)
-│   │   │   │   └── theme/                  # 极简暗黑高奢黑金主题与自研矢量子图标集 (AppIcons)
-│   │   │   ├── util/                       # 摩斯电码转换与时序算法 (MorseCodeUtil)
-│   │   │   ├── viewmodel/                  # 60FPS 渲染插值调光引擎 (FlashlightViewModel)
-│   │   │   └── MainActivity.kt             # 主入口宿主与物理音量按键拦截
-│   │   └── AndroidManifest.xml             # 系统权限与传感器 Feature 声明
-│   ├── build.gradle.kts                    # 核心编译脚本 (启用 R8 混淆与资源极小化压缩)
-│   └── proguard-rules.pro                  # Compose 与架构混淆防混淆规则
-├── dist/                                   # 正式签名构建产物归档目录
+│   │   │   │   └── theme/                  # 暗黑黑金主题与 14 枚统一线性矢量图标 (AppIcons)
+│   │   │   ├── util/                       # 摩斯电码时序与码元同步算法 (MorseCodeUtil)
+│   │   │   ├── viewmodel/                  # 分层状态 ViewModel 与纯亮度计算器 (BrightnessCalculator)
+│   │   │   └── MainActivity.kt             # Edge-to-Edge 深色宿主与原味音量键脉冲拦截
+│   │   └── AndroidManifest.xml             # 权限、竖屏配置与快捷磁贴声明
+│   ├── src/test/                           # JVM 单元测试 (TorchBrightnessMapper, MorseCodeUtil, BrightnessCalculator)
+│   ├── build.gradle.kts                    # 编译脚本 (v1.1 / Build 2，R8 混淆与多架构分包)
+│   └── proguard-rules.pro                  # ProGuard / R8 规则
+├── release/                                # 本地版本发布归档 (APK 由 .gitignore 忽略)
+│   ├── v1.0/
+│   └── v1.1/
 ├── gradle/                                 # Gradle Wrapper 与依赖版本表 (libs.versions.toml)
-├── README.md                               # 项目完整工程与技术文档
-└── .gitignore                              # Git 版本控制忽略规范
+└── README.md                               # 项目完整工程与技术文档
 ```
 
 ---
 
-## 🛠️ 构建与编译说明
+## 🛠️ 构建与测试说明
 
 - **编译工具链**：Gradle 9.x + Android Gradle Plugin 9.0.1 + Kotlin 2.3.20 + Jetpack Compose
 - **目标 SDK**：`compileSdk = 36`, `targetSdk = 36`, `minSdk = 24` (Android 7.0+)
-- **架构支持**：支持主流 64 位 (`arm64-v8a`)、老旧 32 位 (`armeabi-v7a`)、PC 模拟器 (`x86_64`) 与全架构通用包 (`universal`)
-- **构建 Release 发布包**：
+- **当前版本**：`v1.1` (`versionCode = 2`)
+- **常用命令**：
   ```bash
-  ./gradlew assembleRelease
+  ./gradlew testDebugUnitTest   # 运行全部 JVM 单元测试
+  ./gradlew lintDebug           # 静态质量检查（0 Error）
+  ./gradlew assembleDebug       # 构建 Debug 调试包
+  ./gradlew assembleRelease     # 构建 Release 发布包（多架构分包 + 通用包）
   ```
-- **构建 Debug 调试包**：
-  ```bash
-  ./gradlew assembleDebug
-  ```
-- **发布产物归档**：
-  - 正式发布包：`release/v1.0/FunTorch-v1.0-arm64-v8a.apk` (版本号 1.0, Build 1)
-  - 产物体积：单包仅约 **1.58 MB** (经 R8 深度剪枝与资源收缩)
-
-
+- **最新本地发布产物**：
+  - `release/v1.1/FunTorch-v1.1-arm64-v8a.apk`：**1.45 MB**（主流 64 位手机推荐）
+  - `release/v1.1/FunTorch-v1.1-universal.apk`：**1.50 MB**（全架构通用包）
+  - `release/v1.1/FunTorch-v1.1-armeabi-v7a.apk`：**1.44 MB**（老旧 32 位手机）
+  - `release/v1.1/FunTorch-v1.1-x86_64.apk`：**1.45 MB**（PC 模拟器 / WSA）

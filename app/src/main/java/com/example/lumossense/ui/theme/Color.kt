@@ -6,10 +6,8 @@ import androidx.compose.ui.graphics.Color
 val DarkBackground = Color(0xFF121216)
 val DarkSurface = Color(0xFF1E1E24)
 val DarkSurfaceVariant = Color(0xFF2A2A34)
-val GlassCardBorder = Color(0xFF3E3E4E)
 
 val NeonGold = Color(0xFFFFB703)
-val NeonGoldGlow = Color(0x66FFB703)
 val AmberOrange = Color(0xFFFB8500)
 val CyanAccent = Color(0xFF00B4D8)
 

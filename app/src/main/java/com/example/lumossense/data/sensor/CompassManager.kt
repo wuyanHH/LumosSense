@@ -42,6 +42,7 @@ class CompassManager(context: Context) : SensorEventListener {
 
     private var smoothedAzimuth = 0f
     private var isFirstValue = true
+    private var isListening = false
 
     private val _azimuthFlow = MutableStateFlow(0f)
     val azimuthFlow: StateFlow<Float> = _azimuthFlow.asStateFlow()
@@ -50,11 +51,14 @@ class CompassManager(context: Context) : SensorEventListener {
      * 开始监听方位角旋转
      */
     fun startListening() {
+        if (isListening || sensorManager == null) return
         if (rotationVectorSensor != null) {
-            sensorManager?.registerListener(this, rotationVectorSensor, SensorManager.SENSOR_DELAY_GAME)
-        } else {
-            accelerometer?.let { sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
-            magnetometer?.let { sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME) }
+            sensorManager.registerListener(this, rotationVectorSensor, SensorManager.SENSOR_DELAY_GAME)
+            isListening = true
+        } else if (accelerometer != null && magnetometer != null) {
+            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME)
+            sensorManager.registerListener(this, magnetometer, SensorManager.SENSOR_DELAY_GAME)
+            isListening = true
         }
         isFirstValue = true
     }
@@ -63,10 +67,13 @@ class CompassManager(context: Context) : SensorEventListener {
      * 停止监听并重置状态
      */
     fun stopListening() {
+        if (!isListening) return
         sensorManager?.unregisterListener(this)
+        isListening = false
         hasGravity = false
         hasGeomagnetic = false
         isFirstValue = true
+        smoothedAzimuth = 0f
         _azimuthFlow.value = 0f
     }
 

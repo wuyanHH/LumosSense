@@ -10,36 +10,39 @@ import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.log10
-import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
  * 麦克风吹气气流与声压检测管理器
  *
  * 核心机制：
- * 1. 采用 [AudioRecord] 底层 PCM 原始流采集，绕过系统高阶降噪滤波（保留对着麦克风吹气的强风噪低频爆发特征）。
- * 2. 结合 RMS（均方根能量）与 Peak（瞬时绝对峰值）双重算法，既灵敏捕获微弱吹气，又抗持续背景环境白噪音。
- * 3. 采用上升极快（0.7权重）、下降平缓（每次 -0.06f）的非对称平滑插值，呈现极佳的气流吹动响应质感。
- * 4. 线程模型优化：在 [Dispatchers.IO] 下执行阻塞式 [AudioRecord.read]，不占用计算密集型 CPU 线程池。
+ * 1. 采用 [AudioRecord] 底层 PCM 原始流采集，基于 RMS 均方根能量换算分贝（0 ~ 90 dB，对齐 16-bit 量程）。
+ * 2. 串行化启停与并发安全释放：
+ *    - [startListening] 会先等待上一轮正在退出/释放的 [recordingJob] 完成，彻底根治快速“关灯→开灯”
+ *      时因旧协程尚在 Cancelling 状态而导致录音静默启动失败的 Bug；
+ *    - [stopListening] 仅置位退出并调用 `stop()` 唤醒阻塞中的 `read()`，`release()` 统一在协程 `finally` 块执行。
+ * 3. 已清理无人订阅的旧 `volumeFlow` 冗余计算逻辑，降低采样线程开销。
  */
 class AudioBlowManager(private val context: Context) {
+    private val lifecycleLock = Any()
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private var audioRecord: AudioRecord? = null
     private var recordingJob: Job? = null
-    private val scope = CoroutineScope(Dispatchers.IO)
 
-    private val _volumeFlow = MutableStateFlow(0f) // 0.0f .. 1.0f
-    val volumeFlow: StateFlow<Float> = _volumeFlow.asStateFlow()
-
-    private val _dbFlow = MutableStateFlow(0f) // 0 .. 100 dB
-    val dbFlow: StateFlow<Float> = _dbFlow.asStateFlow()
-
+    @Volatile
     private var isRecording = false
+
+    private val _dbFlow = MutableStateFlow(0f) // 0 .. 90 dB (PCM 16-bit 理论上限 90.3 dB)
+    val dbFlow: StateFlow<Float> = _dbFlow.asStateFlow()
 
     /**
      * 检测当前应用是否已被授予录音权限
@@ -52,102 +55,158 @@ class AudioBlowManager(private val context: Context) {
     }
 
     /**
-     * 开启麦克风气流监听
+     * 开启麦克风气流监听（支持快速关开串行交接，绝不静默丢弃启动请求）
      */
     @SuppressLint("MissingPermission")
     fun startListening() {
-        if (isRecording || !hasPermission()) return
+        if (!hasPermission()) return
 
-        val sampleRate = 44100
-        val channelConfig = AudioFormat.CHANNEL_IN_MONO
-        val audioFormat = AudioFormat.ENCODING_PCM_16BIT
-        val minBufSize = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
-        val bufferSize = max(minBufSize, 2048)
-
-        if (bufferSize <= 0) return
-
-        try {
-            audioRecord = AudioRecord(
-                MediaRecorder.AudioSource.MIC,
-                sampleRate,
-                channelConfig,
-                audioFormat,
-                bufferSize
-            )
-
-            if (audioRecord?.state != AudioRecord.STATE_INITIALIZED) {
-                audioRecord?.release()
-                audioRecord = null
-                return
-            }
-
-            audioRecord?.startRecording()
+        val previousJob: Job?
+        synchronized(lifecycleLock) {
+            if (isRecording) return
             isRecording = true
+            previousJob = recordingJob
 
             recordingJob = scope.launch {
-                val buffer = ShortArray(bufferSize)
-                var smoothedVol = 0f
+                // 等待上一轮退出并彻底释放硬件 AudioRecord 实例后再创建新实例
+                try {
+                    previousJob?.join()
+                } catch (_: Exception) {
+                }
+                if (!isActive || !isRecording) return@launch
 
-                while (isActive && isRecording) {
-                    val readSize = audioRecord?.read(buffer, 0, buffer.size) ?: 0
-                    if (readSize > 0) {
-                        var sumSq = 0.0
-                        var maxSample = 0
-                        for (i in 0 until readSize) {
-                            val sample = buffer[i].toInt()
-                            val absSample = if (sample < 0) -sample else sample
-                            if (absSample > maxSample) maxSample = absSample
-                            sumSq += sample.toDouble() * sample.toDouble()
-                        }
+                val sampleRate = 44100
+                val channelConfig = AudioFormat.CHANNEL_IN_MONO
+                val audioFormat = AudioFormat.ENCODING_PCM_16BIT
+                val minBufSize = AudioRecord.getMinBufferSize(sampleRate, channelConfig, audioFormat)
+                val bufferSize = maxOf(minBufSize, 2048)
 
-                        val rms = sqrt(sumSq / readSize)
-                        
-                        // 1. 计算分贝 (0 .. 90 dB)
-                        val db = if (rms > 1.0) 20 * log10(rms) else 0.0
-                        val clampedDb = db.toFloat().coerceIn(0f, 90f)
-                        _dbFlow.value = clampedDb
-
-                        // 2. 计算吹气风量响应
-                        val rmsRatio = (rms / 3000.0).toFloat()
-                        val peakRatio = (maxSample / 16000.0).toFloat()
-                        val targetVol = max(rmsRatio, peakRatio).coerceIn(0f, 1f)
-
-                        // 物理风动惯性模拟：迅速拉高、缓速衰减
-                        smoothedVol = if (targetVol > smoothedVol) {
-                            smoothedVol * 0.3f + targetVol * 0.7f
-                        } else {
-                            max(0f, smoothedVol - 0.06f)
-                        }
-
-                        _volumeFlow.value = smoothedVol
+                if (bufferSize <= 0) {
+                    synchronized(lifecycleLock) {
+                        isRecording = false
+                        recordingJob = null
                     }
+                    return@launch
+                }
+
+                val record: AudioRecord
+                try {
+                    record = AudioRecord(
+                        MediaRecorder.AudioSource.MIC,
+                        sampleRate,
+                        channelConfig,
+                        audioFormat,
+                        bufferSize
+                    )
+
+                    if (record.state != AudioRecord.STATE_INITIALIZED) {
+                        record.release()
+                        synchronized(lifecycleLock) {
+                            isRecording = false
+                            recordingJob = null
+                        }
+                        return@launch
+                    }
+
+                    // 再次检查在初始化期间是否已被调用 stopListening()
+                    if (!isActive || !isRecording) {
+                        record.release()
+                        synchronized(lifecycleLock) {
+                            isRecording = false
+                            recordingJob = null
+                        }
+                        return@launch
+                    }
+
+                    synchronized(lifecycleLock) {
+                        audioRecord = record
+                    }
+                    record.startRecording()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    synchronized(lifecycleLock) {
+                        isRecording = false
+                        recordingJob = null
+                    }
+                    return@launch
+                }
+
+                val buffer = ShortArray(bufferSize)
+                try {
+                    while (isActive && isRecording) {
+                        val readSize = record.read(buffer, 0, buffer.size)
+                        if (readSize > 0) {
+                            var sumSq = 0.0
+                            for (i in 0 until readSize) {
+                                val sample = buffer[i].toDouble()
+                                sumSq += sample * sample
+                            }
+                            val rms = sqrt(sumSq / readSize)
+                            val db = if (rms > 1.0) 20 * log10(rms) else 0.0
+                            _dbFlow.value = db.toFloat().coerceIn(0f, 90f)
+                        } else if (readSize < 0) {
+                            // 硬件读取异常或录音已被停止时安全退出循环
+                            break
+                        }
+                    }
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                } finally {
+                    // 仅在采集线程退出后安全释放原生 AudioRecord 实例，避免 read/release 并发崩溃
+                    try {
+                        if (record.state == AudioRecord.STATE_INITIALIZED) {
+                            record.stop()
+                        }
+                    } catch (_: Exception) {
+                    }
+                    try {
+                        record.release()
+                    } catch (_: Exception) {
+                    }
+
+                    synchronized(lifecycleLock) {
+                        if (audioRecord === record) {
+                            audioRecord = null
+                        }
+                        if (!isRecording) {
+                            recordingJob = null
+                        }
+                    }
+                    _dbFlow.value = 0f
                 }
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            stopListening()
         }
     }
 
     /**
-     * 停止录音并释放音频硬件资源
+     * 停止录音：仅置位退出标志并调用 stop() 唤醒阻塞 read()，
+     * 资源 release 交由录音协程 finally 块统一安全执行。
      */
     fun stopListening() {
-        isRecording = false
-        recordingJob?.cancel()
-        recordingJob = null
-        try {
-            if (audioRecord?.state == AudioRecord.STATE_INITIALIZED) {
-                audioRecord?.stop()
-            }
-            audioRecord?.release()
-        } catch (e: Exception) {
-            e.printStackTrace()
-        } finally {
-            audioRecord = null
-            _volumeFlow.value = 0f
-            _dbFlow.value = 0f
+        val recordToStop: AudioRecord?
+        val jobToCancel: Job?
+        synchronized(lifecycleLock) {
+            isRecording = false
+            recordToStop = audioRecord
+            jobToCancel = recordingJob
         }
+
+        try {
+            if (recordToStop?.state == AudioRecord.STATE_INITIALIZED) {
+                recordToStop.stop()
+            }
+        } catch (_: Exception) {
+        }
+        jobToCancel?.cancel()
+
+        _dbFlow.value = 0f
+    }
+
+    /**
+     * 销毁管理器并取消内部协程作用域
+     */
+    fun release() {
+        stopListening()
+        scope.cancel()
     }
 }
-

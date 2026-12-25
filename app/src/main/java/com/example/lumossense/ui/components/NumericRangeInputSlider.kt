@@ -35,25 +35,20 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.lumossense.ui.theme.CyanAccent
 import com.example.lumossense.ui.theme.DarkSurface
 import com.example.lumossense.ui.theme.DarkSurfaceVariant
 import com.example.lumossense.ui.theme.NeonGold
 import com.example.lumossense.ui.theme.TextMuted
 import com.example.lumossense.ui.theme.TextPrimary
+import java.util.Locale
 
 /**
  * 双触点范围调节滑块 (支持点击数字胶囊弹窗精确键盘键入)
  *
- * @param minValue 当前区间下限值
- * @param maxValue 当前区间上限值
- * @param onRangeChange 区间变动回调
- * @param totalRange 允许的物理极限范围
- * @param label 区间控件标题
- * @param unit 物理单位 (如 "Lux", "dB", "ms")
- * @param minLabel 起点标签描述
- * @param maxLabel 终点标签描述
- * @param accentColor 强调色
+ * 优化亮点：
+ * 1. 使用 `weight(1f)` 居中自适应排布左右两个数值胶囊，窄屏与大字体下绝不溢出边界；
+ * 2. 增加 [minGap] 与 ViewModel 区间约束完全一致；
+ * 3. 数字格式化统一指定 [Locale.US]，避免欧系区域逗号小数点导致 `toFloatOrNull()` 解析失败。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,116 +61,78 @@ fun NumericRangeInputSlider(
     unit: String = "",
     minLabel: String = "起点",
     maxLabel: String = "终点",
+    minGap: Float = 1f,
     accentColor: Color = NeonGold,
     modifier: Modifier = Modifier
 ) {
-
     var activeInputType by remember { mutableStateOf<InputType?>(null) }
     var inputString by remember { mutableStateOf("") }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = 4.dp)
     ) {
-        // 第一行：标题
         Text(
             text = label,
             fontSize = 13.sp,
             color = TextPrimary,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
 
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // 第二行：并排陈列两个数值胶囊 (单行横排，彻底防止换行挤压)
+        // 自适应并排双数值胶囊
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Start,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
-            // 左边界 Min 数字气泡
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(DarkSurfaceVariant)
-                    .border(1.dp, accentColor.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                    .clickable {
-                        inputString = String.format("%.1f", minValue).replace(",", ".")
-                        activeInputType = InputType.MIN
-                    }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "$minLabel: ",
-                    fontSize = 11.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Text(
-                    text = if (minValue % 1f == 0f) "${minValue.toInt()}" else String.format("%.1f", minValue),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = accentColor,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                if (unit.isNotEmpty()) {
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(text = unit, fontSize = 10.sp, color = TextMuted, maxLines = 1, softWrap = false)
-                }
-            }
+            RangeValueChip(
+                prefix = "$minLabel: ",
+                value = minValue,
+                unit = unit,
+                valueColor = accentColor,
+                borderColor = accentColor.copy(alpha = 0.55f),
+                onClick = {
+                    inputString = formatNumericInput(minValue)
+                    activeInputType = InputType.MIN
+                },
+                modifier = Modifier.weight(1f)
+            )
 
-            Spacer(modifier = Modifier.width(10.dp))
             Text(text = "~", fontSize = 12.sp, color = TextMuted)
-            Spacer(modifier = Modifier.width(10.dp))
 
-            // 右边界 Max 数字气泡
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(DarkSurfaceVariant)
-                    .border(1.dp, CyanAccent.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                    .clickable {
-                        inputString = String.format("%.1f", maxValue).replace(",", ".")
-                        activeInputType = InputType.MAX
-                    }
-                    .padding(horizontal = 10.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "$maxLabel: ",
-                    fontSize = 11.sp,
-                    color = TextMuted,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Text(
-                    text = if (maxValue % 1f == 0f) "${maxValue.toInt()}" else String.format("%.1f", maxValue),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = CyanAccent,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                if (unit.isNotEmpty()) {
-                    Spacer(modifier = Modifier.width(2.dp))
-                    Text(text = unit, fontSize = 10.sp, color = TextMuted, maxLines = 1, softWrap = false)
-                }
-            }
+            RangeValueChip(
+                prefix = "$maxLabel: ",
+                value = maxValue,
+                unit = unit,
+                valueColor = TextPrimary,
+                borderColor = TextMuted.copy(alpha = 0.45f),
+                onClick = {
+                    inputString = formatNumericInput(maxValue)
+                    activeInputType = InputType.MAX
+                },
+                modifier = Modifier.weight(1f)
+            )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 第三行：双触点 RangeSlider
         RangeSlider(
             value = minValue.coerceIn(totalRange.start, totalRange.endInclusive)..maxValue.coerceIn(totalRange.start, totalRange.endInclusive),
             onValueChange = { range ->
-                onRangeChange(range.start, range.endInclusive)
+                val start = range.start
+                val end = range.endInclusive
+                if (end - start >= minGap) {
+                    onRangeChange(start, end)
+                } else {
+                    val safeEnd = (start + minGap).coerceAtMost(totalRange.endInclusive)
+                    val safeStart = (safeEnd - minGap).coerceAtLeast(totalRange.start)
+                    onRangeChange(safeStart, safeEnd)
+                }
             },
             valueRange = totalRange,
             colors = SliderDefaults.colors(
@@ -186,7 +143,6 @@ fun NumericRangeInputSlider(
         )
     }
 
-    // 键盘弹窗输入
     activeInputType?.let { type ->
         val dialogTitle = if (type == InputType.MIN) "输入$minLabel ($label)" else "输入$maxLabel ($label)"
         AlertDialog(
@@ -203,7 +159,7 @@ fun NumericRangeInputSlider(
             text = {
                 Column {
                     Text(
-                        text = "可选区间范围: ${totalRange.start.toInt()} ~ ${totalRange.endInclusive.toInt()} $unit",
+                        text = "可选区间范围: ${totalRange.start.toInt()} ~ ${totalRange.endInclusive.toInt()} $unit (最小间距 ${minGap.toInt()})",
                         fontSize = 12.sp,
                         color = TextMuted
                     )
@@ -211,7 +167,7 @@ fun NumericRangeInputSlider(
                     OutlinedTextField(
                         value = inputString,
                         onValueChange = { inputString = it },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = accentColor,
@@ -226,13 +182,13 @@ fun NumericRangeInputSlider(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val parsed = inputString.toFloatOrNull()
+                        val parsed = inputString.replace(',', '.').toFloatOrNull()
                         if (parsed != null) {
                             if (type == InputType.MIN) {
-                                val newMin = parsed.coerceIn(totalRange.start, maxValue - 1f)
+                                val newMin = parsed.coerceIn(totalRange.start, (maxValue - minGap).coerceAtLeast(totalRange.start))
                                 onRangeChange(newMin, maxValue)
                             } else {
-                                val newMax = parsed.coerceIn(minValue + 1f, totalRange.endInclusive)
+                                val newMax = parsed.coerceIn((minValue + minGap).coerceAtMost(totalRange.endInclusive), totalRange.endInclusive)
                                 onRangeChange(minValue, newMax)
                             }
                         }
@@ -249,6 +205,59 @@ fun NumericRangeInputSlider(
             }
         )
     }
+}
+
+@Composable
+private fun RangeValueChip(
+    prefix: String,
+    value: Float,
+    unit: String,
+    valueColor: Color,
+    borderColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(DarkSurfaceVariant.copy(alpha = 0.72f))
+            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = prefix,
+            fontSize = 10.5.sp,
+            color = TextMuted,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = if (value % 1f == 0f) "${value.toInt()}" else String.format(Locale.US, "%.1f", value),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = valueColor,
+            maxLines = 1,
+            softWrap = false
+        )
+        if (unit.isNotEmpty()) {
+            Spacer(modifier = Modifier.width(2.dp))
+            Text(
+                text = unit,
+                fontSize = 10.sp,
+                color = TextMuted,
+                maxLines = 1,
+                softWrap = false
+            )
+        }
+    }
+}
+
+private fun formatNumericInput(value: Float): String {
+    return if (value % 1f == 0f) value.toInt().toString() else String.format(Locale.US, "%.1f", value)
 }
 
 private enum class InputType { MIN, MAX }

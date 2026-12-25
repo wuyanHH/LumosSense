@@ -5,543 +5,319 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
+import com.example.lumossense.viewmodel.FlashlightMode
 
+/**
+ * LumosSense 统一精密仪器风格线性图标库（14 枚全量矢量图标）
+ *
+ * 视觉规范：
+ * - 画布尺寸：24 × 24 dp，光学安全区严格控制在 [2, 22] 范围内
+ * - 统一风格：纯几何单线描边 (Monoline Outline)，消除实心与空心混搭的割裂感
+ * - 统一线宽：1.85 dp，端点与转角统一为 Round，确保 14dp ~ 52dp 任意缩放清晰锐利
+ */
 object AppIcons {
-    // 1. 常规手电筒图标 (Tactical Torch with Head Bezel & Focused Beam Cone)
+    private const val STROKE_WIDTH = 1.85f
+    private val ICON_BRUSH = SolidColor(Color.White)
+
+    private inline fun buildIcon(
+        name: String,
+        crossinline block: PathBuilder.() -> Unit
+    ): ImageVector {
+        return ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                stroke = ICON_BRUSH,
+                strokeLineWidth = STROKE_WIDTH,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+                pathBuilder = block
+            )
+        }.build()
+    }
+
+    private fun PathBuilder.circle(cx: Float, cy: Float, r: Float) {
+        moveTo(cx - r, cy)
+        arcTo(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx + r, y1 = cy)
+        arcTo(r, r, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = cx - r, y1 = cy)
+    }
+
+    // 1. 常规手电：极简战术手电筒轮廓 + 顶部三向聚光射线 + 开关刻线
     val FlashlightOn: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "FlashlightOn",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 筒身与灯头
-            path(fill = SolidColor(Color.White)) {
-                // 灯头外沿
-                moveTo(7f, 3f)
-                lineTo(17f, 3f)
-                lineTo(15.5f, 6.5f)
-                lineTo(14.5f, 7f)
-                lineTo(14.5f, 20f)
-                curveTo(14.5f, 21.1f, 13.6f, 22f, 12.5f, 22f)
-                lineTo(11.5f, 22f)
-                curveTo(10.4f, 22f, 9.5f, 21.1f, 9.5f, 20f)
-                lineTo(9.5f, 7f)
-                lineTo(8.5f, 6.5f)
-                close()
-            }
-            // 防滑纹与聚光发光点
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.5f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                // 顶部聚光发散光束
-                moveTo(12f, 1f); lineTo(12f, 2f)
-                moveTo(6.5f, 1.5f); lineTo(8f, 2.5f)
-                moveTo(17.5f, 1.5f); lineTo(16f, 2.5f)
-                // 筒身防滑纹路
-                moveTo(10.5f, 11f); lineTo(13.5f, 11f)
-                moveTo(10.5f, 14f); lineTo(13.5f, 14f)
-                moveTo(10.5f, 17f); lineTo(13.5f, 17f)
-            }
-        }.build()
+        buildIcon("FlashlightOn") {
+            // 灯头与筒身一体化轮廓
+            moveTo(7.5f, 6.5f)
+            lineTo(16.5f, 6.5f)
+            lineTo(16.5f, 9f)
+            lineTo(14.5f, 11f)
+            lineTo(14.5f, 19.5f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 13f, y1 = 21f)
+            lineTo(11f, 21f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 9.5f, y1 = 19.5f)
+            lineTo(9.5f, 11f)
+            lineTo(7.5f, 9f)
+            close()
+            // 顶部三向聚光射线
+            moveTo(12f, 2.5f); lineTo(12f, 4f)
+            moveTo(6.5f, 3.2f); lineTo(7.7f, 4.4f)
+            moveTo(17.5f, 3.2f); lineTo(16.3f, 4.4f)
+            // 筒身中置开关刻线
+            moveTo(12f, 13.5f); lineTo(12f, 15.8f)
+        }
     }
 
-    // 2. 光能手电图标 (Solar Energy Sun Core & 8 Radiant Flare Beams)
+    // 2. 光能手电：几何太阳光核 + 8 向等距射线
     val Solar: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Solar",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 太阳核心光核
-            path(fill = SolidColor(Color.White)) {
-                moveTo(12f, 7.5f)
-                curveTo(9.51f, 7.5f, 7.5f, 9.51f, 7.5f, 12f)
-                curveTo(7.5f, 14.49f, 9.51f, 16.5f, 12f, 16.5f)
-                curveTo(14.49f, 16.5f, 16.5f, 14.49f, 16.5f, 12f)
-                curveTo(16.5f, 9.51f, 14.49f, 7.5f, 12f, 7.5f)
-                close()
-            }
-            // 8 向高能辐射光束
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2.2f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                // 正交十字光芒
-                moveTo(12f, 2f); lineTo(12f, 4.8f)
-                moveTo(12f, 19.2f); lineTo(12f, 22f)
-                moveTo(2f, 12f); lineTo(4.8f, 12f)
-                moveTo(19.2f, 12f); lineTo(22f, 12f)
-                // 45度斜向光芒
-                moveTo(4.93f, 4.93f); lineTo(6.91f, 6.91f)
-                moveTo(17.09f, 17.09f); lineTo(19.07f, 19.07f)
-                moveTo(19.07f, 4.93f); lineTo(17.09f, 6.91f)
-                moveTo(6.91f, 17.09f); lineTo(4.93f, 19.07f)
-            }
-        }.build()
+        buildIcon("Solar") {
+            circle(12f, 12f, 4f)
+            // 正交四向
+            moveTo(12f, 2.8f); lineTo(12f, 5.2f)
+            moveTo(12f, 18.8f); lineTo(12f, 21.2f)
+            moveTo(2.8f, 12f); lineTo(5.2f, 12f)
+            moveTo(18.8f, 12f); lineTo(21.2f, 12f)
+            // 45° 四向
+            moveTo(5.5f, 5.5f); lineTo(7.2f, 7.2f)
+            moveTo(16.8f, 16.8f); lineTo(18.5f, 18.5f)
+            moveTo(18.5f, 5.5f); lineTo(16.8f, 7.2f)
+            moveTo(7.2f, 16.8f); lineTo(5.5f, 18.5f)
+        }
     }
 
-    // 3. 风能手电吹气图标 (Aerodynamic Airflow Gust Wave Vortex)
+    // 3. 风能手电：三段错落平衡的空气动力学涡旋流线
     val Wind: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Wind",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                // 上层吹气流线
-                moveTo(2.5f, 6.5f)
-                lineTo(14.5f, 6.5f)
-                curveTo(16.4f, 6.5f, 18f, 5.1f, 18f, 3.5f)
-                curveTo(18f, 1.9f, 16.4f, 1.5f, 15f, 1.5f)
-                curveTo(13.6f, 1.5f, 12.8f, 2.5f, 13f, 3.5f)
-
-                // 中层强脉冲主风道
-                moveTo(1.5f, 12f)
-                lineTo(17.5f, 12f)
-                curveTo(19.4f, 12f, 21.5f, 13.4f, 21.5f, 15.5f)
-                curveTo(21.5f, 17.6f, 19.4f, 19f, 17.5f, 19f)
-                curveTo(15.6f, 19f, 14.5f, 17.8f, 14.8f, 16.2f)
-
-                // 下层微风气流
-                moveTo(3.5f, 17.5f)
-                lineTo(10.5f, 17.5f)
-                curveTo(12f, 17.5f, 13.5f, 18.6f, 13.5f, 20.2f)
-                curveTo(13.5f, 21.8f, 12f, 22.5f, 10.8f, 22.5f)
-            }
-        }.build()
+        buildIcon("Wind") {
+            // 上层回旋气流
+            moveTo(3f, 8.5f)
+            lineTo(14.5f, 8.5f)
+            arcTo(2.5f, 2.5f, 0f, isMoreThanHalf = true, isPositiveArc = false, x1 = 12.2f, y1 = 5f)
+            // 中层主风道
+            moveTo(2.5f, 12.5f)
+            lineTo(18.5f, 12.5f)
+            arcTo(2.5f, 2.5f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 16.2f, y1 = 16f)
+            // 下层尾流
+            moveTo(4.5f, 16.5f)
+            lineTo(11f, 16.5f)
+            arcTo(2f, 2f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 9.2f, y1 = 19.3f)
+        }
     }
 
-    // 4. 手摇手电摇晃图标 (Mobile Kinetic Acceleration & Oscillation Shockwaves)
+    // 4. 手摇手电：圆角机身轮廓 + 对称双层动能震荡弧
     val Shake: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Shake",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 手机主结构
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(8.5f, 4f)
-                curveTo(8.5f, 2.9f, 9.4f, 2f, 10.5f, 2f)
-                lineTo(13.5f, 2f)
-                curveTo(14.6f, 2f, 15.5f, 2.9f, 15.5f, 4f)
-                lineTo(15.5f, 20f)
-                curveTo(15.5f, 21.1f, 14.6f, 22f, 13.5f, 22f)
-                lineTo(10.5f, 22f)
-                curveTo(9.4f, 22f, 8.5f, 21.1f, 8.5f, 20f)
-                close()
-            }
-            // 听筒与 Home 指示
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.5f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(11f, 4.5f); lineTo(13f, 4.5f)
-                moveTo(11.5f, 19.5f); lineTo(12.5f, 19.5f)
-            }
-            // 两侧加速度冲击震荡弧波 (G-Force Waves)
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                // 左侧震荡波
-                moveTo(5f, 7.5f); curveTo(3.8f, 9.5f, 3.8f, 14.5f, 5f, 16.5f)
-                moveTo(2f, 9.5f); curveTo(1.2f, 11f, 1.2f, 13f, 2f, 14.5f)
-                // 右侧震荡波
-                moveTo(19f, 7.5f); curveTo(20.2f, 9.5f, 20.2f, 14.5f, 19f, 16.5f)
-                moveTo(22f, 9.5f); curveTo(22.8f, 11f, 22.8f, 13f, 22f, 14.5f)
-            }
-        }.build()
+        buildIcon("Shake") {
+            // 居中圆角手机机身 (8.5..15.5, 3.5..20.5)
+            moveTo(10.3f, 3.5f)
+            lineTo(13.7f, 3.5f)
+            arcTo(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 15.5f, y1 = 5.3f)
+            lineTo(15.5f, 18.7f)
+            arcTo(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 13.7f, y1 = 20.5f)
+            lineTo(10.3f, 20.5f)
+            arcTo(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 8.5f, y1 = 18.7f)
+            lineTo(8.5f, 5.3f)
+            arcTo(1.8f, 1.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 10.3f, y1 = 3.5f)
+            close()
+            // 底部指示横条
+            moveTo(11f, 17.8f); lineTo(13f, 17.8f)
+            // 左侧对称动能波
+            moveTo(5.6f, 8f)
+            arcTo(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 5.6f, y1 = 16f)
+            moveTo(3.2f, 10f)
+            arcTo(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 3.2f, y1 = 14f)
+            // 右侧对称动能波
+            moveTo(18.4f, 8f)
+            arcTo(7f, 7f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 18.4f, y1 = 16f)
+            moveTo(20.8f, 10f)
+            arcTo(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 20.8f, y1 = 14f)
+        }
     }
 
-    // 5. 按压手电图标 (Tactile Push Switch with Haptic Pressure Impulse Arcs)
+    // 5. 按压手电：机械微动开关剖面 + 垂直下压指示箭头
     val Press: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Press",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 按压核心按键
-            path(fill = SolidColor(Color.White)) {
-                moveTo(7f, 10f)
-                curveTo(7f, 7.24f, 9.24f, 5f, 12f, 5f)
-                curveTo(14.76f, 5f, 17f, 7.24f, 17f, 10f)
-                lineTo(17f, 14f)
-                curveTo(17f, 16.76f, 14.76f, 19f, 12f, 19f)
-                curveTo(9.24f, 19f, 7f, 16.76f, 7f, 14f)
-                close()
-            }
-            // 顶部向下按压指示箭头与触觉脉冲弧
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                // 垂直向下按压力度线
-                moveTo(12f, 1.5f); lineTo(12f, 4f)
-                // 两侧向内按压压力冲击波
-                moveTo(3.5f, 12f); curveTo(4.5f, 9.5f, 4.5f, 14.5f, 3.5f, 12f)
-                moveTo(2f, 8.5f); curveTo(4f, 12f, 4f, 12f, 2f, 15.5f)
-                moveTo(20.5f, 8.5f); curveTo(18.5f, 12f, 18.5f, 12f, 20.5f, 15.5f)
-                // 底部基座弹簧托盘
-                moveTo(6f, 21.5f); lineTo(18f, 21.5f)
-            }
-        }.build()
+        buildIcon("Press") {
+            // 底座基准面
+            moveTo(4f, 19.5f); lineTo(20f, 19.5f)
+            // 开关壳体
+            moveTo(6.5f, 19.5f)
+            lineTo(6.5f, 16.5f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 8f, y1 = 15f)
+            lineTo(16f, 15f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 17.5f, y1 = 16.5f)
+            lineTo(17.5f, 19.5f)
+            // 可按压键帽
+            moveTo(9f, 15f)
+            lineTo(9f, 12.5f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 10.5f, y1 = 11f)
+            lineTo(13.5f, 11f)
+            arcTo(1.5f, 1.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 15f, y1 = 12.5f)
+            lineTo(15f, 15f)
+            // 顶部向下按压箭头
+            moveTo(12f, 3.5f); lineTo(12f, 8.2f)
+            moveTo(9.2f, 5.8f); lineTo(12f, 8.5f); lineTo(14.8f, 5.8f)
+        }
     }
 
-    // 6. 俯仰姿态图标 (Aeronautical Horizon & Gyro Attitude Gauge Indicator)
+    // 6. 俯仰姿态：航空人工地平仪外环 + 水平翼标与俯仰阶梯
     val Pitch: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Pitch",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 外圈姿态刻度圆环
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(12f, 2f)
-                curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
-                curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
-                curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
-                curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
-                close()
-            }
-            // 航空地平线与俯仰标尺 (Horizon Line & Pitch Wings)
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                // 左翼水平线
-                moveTo(4.5f, 12f); lineTo(8.5f, 12f)
-                // 右翼水平线
-                moveTo(15.5f, 12f); lineTo(19.5f, 12f)
-                // 上俯仰阶梯 (+30°)
-                moveTo(9.5f, 8f); lineTo(14.5f, 8f)
-                // 下俯仰阶梯 (-30°)
-                moveTo(9.5f, 16f); lineTo(14.5f, 16f)
-            }
-            // 中心姿态十字瞄准点
-            path(fill = SolidColor(Color.White)) {
-                moveTo(12f, 10.5f)
-                lineTo(13.5f, 12f)
-                lineTo(12f, 13.5f)
-                lineTo(10.5f, 12f)
-                close()
-            }
-        }.build()
+        buildIcon("Pitch") {
+            circle(12f, 12f, 9f)
+            // 左右水平翼基准线
+            moveTo(4.8f, 12f); lineTo(8.8f, 12f)
+            moveTo(15.2f, 12f); lineTo(19.2f, 12f)
+            // 上下俯仰刻度线
+            moveTo(9.5f, 8.5f); lineTo(14.5f, 8.5f)
+            moveTo(9.5f, 15.5f); lineTo(14.5f, 15.5f)
+            // 中心姿态准心
+            circle(12f, 12f, 1f)
+        }
     }
 
-    // 7. 指南针手电图标 (Nautical Compass Rose with 8-Point Star Needle)
+    // 7. 指南针：精密罗盘外圈 + 45° 菱形磁针 + 中轴枢点
     val Compass: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Compass",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 罗盘外刻度圈
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(12f, 2f)
-                curveTo(6.48f, 2f, 2f, 6.48f, 2f, 12f)
-                curveTo(2f, 17.52f, 6.48f, 22f, 12f, 22f)
-                curveTo(17.52f, 22f, 22f, 17.52f, 22f, 12f)
-                curveTo(22f, 6.48f, 17.52f, 2f, 12f, 2f)
-                close()
-            }
-            // 北极指针 (实心高光针)
-            path(fill = SolidColor(Color.White)) {
-                moveTo(12f, 4f)
-                lineTo(14.5f, 12f)
-                lineTo(12f, 10.5f)
-                lineTo(9.5f, 12f)
-                close()
-            }
-            // 南极指针 (空心轮廓针)
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.5f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(12f, 20f)
-                lineTo(14.5f, 12f)
-                lineTo(12f, 13.5f)
-                lineTo(9.5f, 12f)
-                close()
-            }
-            // 中心枢纽固定螺栓
-            path(fill = SolidColor(Color.White)) {
-                moveTo(12f, 11f)
-                curveTo(11.45f, 11f, 11f, 11.45f, 11f, 12f)
-                curveTo(11f, 12.55f, 11.45f, 13f, 12f, 13f)
-                curveTo(12.55f, 13f, 13f, 12.55f, 13f, 12f)
-                curveTo(13f, 11.45f, 12.55f, 11f, 12f, 11f)
-                close()
-            }
-        }.build()
+        buildIcon("Compass") {
+            circle(12f, 12f, 9f)
+            // 45° 对称菱形指针
+            moveTo(15.6f, 8.4f)
+            lineTo(13.6f, 13.6f)
+            lineTo(8.4f, 15.6f)
+            lineTo(10.4f, 10.4f)
+            close()
+            // 中轴枢点
+            circle(12f, 12f, 0.8f)
+        }
     }
 
-    // 8. SOS 求救信号图标 (Emergency Signal Tower with Morse Dots & Dashes Pulse)
+    // 8. SOS 求救：信标发射塔 + 双层对称广播波纹
     val SOS: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "SOS",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 中央救援发射塔台与求救信号核
-            path(fill = SolidColor(Color.White)) {
-                // 顶部发射天线球
-                moveTo(12f, 3f)
-                curveTo(10.9f, 3f, 10f, 3.9f, 10f, 5f)
-                curveTo(10f, 5.7f, 10.4f, 6.3f, 11f, 6.7f)
-                lineTo(10.5f, 14f)
-                lineTo(13.5f, 14f)
-                lineTo(13f, 6.7f)
-                curveTo(13.6f, 6.3f, 14f, 5.7f, 14f, 5f)
-                curveTo(14f, 3.9f, 13.1f, 3f, 12f, 3f)
-                close()
-            }
-            // 塔身三角支撑架
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.6f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(12f, 13f); lineTo(7f, 21.5f)
-                moveTo(12f, 13f); lineTo(17f, 21.5f)
-                moveTo(8.5f, 18f); lineTo(15.5f, 18f)
-            }
-            // 摩斯电码声光广播脉冲弧 (. . . - - - . . .)
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 1.8f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                // 内圈短点波 (Dot)
-                moveTo(7.5f, 4.5f); curveTo(6.5f, 5.8f, 6.5f, 8.2f, 7.5f, 9.5f)
-                moveTo(16.5f, 4.5f); curveTo(17.5f, 5.8f, 17.5f, 8.2f, 16.5f, 9.5f)
-                // 外圈长划波 (Dash)
-                moveTo(4f, 2.5f); curveTo(2f, 5f, 2f, 9.5f, 4f, 12f)
-                moveTo(20f, 2.5f); curveTo(22f, 5f, 22f, 9.5f, 20f, 12f)
-            }
-        }.build()
+        buildIcon("SOS") {
+            // 顶部发射信标核
+            circle(12f, 8.5f, 1.5f)
+            // 中轴与三角支撑塔架
+            moveTo(12f, 10f); lineTo(12f, 20f)
+            moveTo(8.5f, 20f); lineTo(12f, 13.5f); lineTo(15.5f, 20f)
+            moveTo(9.8f, 17.5f); lineTo(14.2f, 17.5f)
+            // 内圈对称广播弧
+            moveTo(8f, 5.5f)
+            arcTo(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 8f, y1 = 11.5f)
+            moveTo(16f, 5.5f)
+            arcTo(4.5f, 4.5f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 16f, y1 = 11.5f)
+            // 外圈对称广播弧
+            moveTo(5f, 3.5f)
+            arcTo(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = false, x1 = 5f, y1 = 13.5f)
+            moveTo(19f, 3.5f)
+            arcTo(8f, 8f, 0f, isMoreThanHalf = false, isPositiveArc = true, x1 = 19f, y1 = 13.5f)
+        }
     }
 
-    // 9. 定格爆闪脉冲图标 (High-Frequency Strobe Photon Pulse Discharge Emitter)
+    // 9. 定格频闪：锐利线性闪电核心 + 错位定格光栅线
     val Strobe: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Strobe",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            // 高能闪电频闪脉冲核心
-            path(fill = SolidColor(Color.White)) {
-                moveTo(13.5f, 1.5f)
-                lineTo(6.5f, 12f)
-                lineTo(11.5f, 12f)
-                lineTo(9.5f, 22.5f)
-                lineTo(17.5f, 10.5f)
-                lineTo(12.5f, 10.5f)
-                close()
-            }
-            // 四向高速频闪定格光栅 (Strobe Blades)
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(2f, 6f); lineTo(5f, 6f)
-                moveTo(2f, 17f); lineTo(5f, 17f)
-                moveTo(19f, 6f); lineTo(22f, 6f)
-                moveTo(19f, 17f); lineTo(22f, 17f)
-            }
-        }.build()
+        buildIcon("Strobe") {
+            moveTo(13.2f, 3f)
+            lineTo(6.2f, 13f)
+            lineTo(11.8f, 13f)
+            lineTo(10.8f, 21f)
+            lineTo(17.8f, 11f)
+            lineTo(12.2f, 11f)
+            close()
+            // 频闪同步光栅
+            moveTo(3f, 7.5f); lineTo(5.5f, 7.5f)
+            moveTo(18.5f, 16.5f); lineTo(21f, 16.5f)
+        }
     }
 
-    // 电源按钮图标
+    // 10. 电源主开关：标准 IEC 60417 几何圆弧 + 顶部通电触针
     val Power: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Power",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2.4f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                // 顶部垂直通电触针
-                moveTo(12f, 2.5f); lineTo(12f, 11.5f)
-                // 270度优雅开机圆弧环
-                moveTo(17.65f, 5.85f)
-                curveTo(19.7f, 7.35f, 21f, 9.8f, 21f, 12.5f)
-                curveTo(21f, 17.2f, 17f, 21f, 12f, 21f)
-                curveTo(7f, 21f, 3f, 17.2f, 3f, 12.5f)
-                curveTo(3f, 9.8f, 4.3f, 7.35f, 6.35f, 5.85f)
-            }
-        }.build()
+        buildIcon("Power") {
+            moveTo(12f, 3f); lineTo(12f, 11.5f)
+            moveTo(17.2f, 7.2f)
+            arcTo(7.8f, 7.8f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 6.8f, y1 = 7.2f)
+        }
     }
 
+    // 11. 设置：严格居中于 (12, 12) 的 6 齿精密仪器齿轮
     val Settings: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Settings",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            path(fill = SolidColor(Color.White)) {
-                moveTo(19.14f, 12.94f)
-                curveTo(19.18f, 12.63f, 19.2f, 12.32f, 19.2f, 12f)
-                curveTo(19.2f, 11.68f, 19.18f, 11.37f, 19.14f, 11.06f)
-                lineTo(21.16f, 9.48f)
-                lineTo(19.26f, 6.19f)
-                lineTo(16.88f, 7.15f)
-                curveTo(16.39f, 6.78f, 15.86f, 6.47f, 15.29f, 6.23f)
-                lineTo(14.93f, 3.7f)
-                lineTo(11.13f, 3.7f)
-                lineTo(10.77f, 6.23f)
-                curveTo(10.2f, 6.47f, 9.67f, 6.78f, 9.18f, 7.15f)
-                lineTo(6.8f, 6.19f)
-                lineTo(4.9f, 9.48f)
-                lineTo(6.92f, 11.06f)
-                curveTo(6.88f, 11.37f, 6.86f, 11.69f, 6.86f, 12f)
-                curveTo(6.86f, 12.31f, 6.88f, 12.63f, 6.92f, 12.94f)
-                lineTo(4.9f, 14.52f)
-                lineTo(6.8f, 17.81f)
-                lineTo(9.18f, 16.85f)
-                curveTo(9.67f, 17.22f, 10.2f, 17.53f, 10.77f, 17.77f)
-                lineTo(11.13f, 20.3f)
-                lineTo(14.93f, 20.3f)
-                lineTo(15.29f, 17.77f)
-                curveTo(15.86f, 17.53f, 16.39f, 17.22f, 16.88f, 16.85f)
-                lineTo(19.26f, 17.81f)
-                lineTo(21.16f, 14.52f)
-                close()
-                moveTo(13.03f, 15.5f)
-                curveTo(11.1f, 15.5f, 9.53f, 13.93f, 9.53f, 12f)
-                curveTo(9.53f, 10.07f, 11.1f, 8.5f, 13.03f, 8.5f)
-                curveTo(14.96f, 8.5f, 16.53f, 10.07f, 16.53f, 12f)
-                curveTo(16.53f, 13.93f, 14.96f, 15.5f, 13.03f, 15.5f)
-                close()
-            }
-        }.build()
+        buildIcon("Settings") {
+            // 严格围绕 (12, 12) 旋转对称的 6 齿轮廓（修复旧版中心偏移至 13.03 的几何缺陷）
+            moveTo(10.09f, 3.00f)
+            lineTo(13.91f, 3.00f)
+            lineTo(14.36f, 5.52f)
+            lineTo(16.44f, 6.71f)
+            lineTo(18.84f, 5.75f)
+            lineTo(20.75f, 9.05f)
+            lineTo(18.80f, 10.80f)
+            lineTo(18.80f, 13.20f)
+            lineTo(20.75f, 14.95f)
+            lineTo(18.84f, 18.25f)
+            lineTo(16.44f, 17.29f)
+            lineTo(14.36f, 18.48f)
+            lineTo(13.91f, 21.00f)
+            lineTo(10.09f, 21.00f)
+            lineTo(9.64f, 18.48f)
+            lineTo(7.56f, 17.29f)
+            lineTo(5.16f, 18.25f)
+            lineTo(3.25f, 14.95f)
+            lineTo(5.20f, 13.20f)
+            lineTo(5.20f, 10.80f)
+            lineTo(3.25f, 9.05f)
+            lineTo(5.16f, 5.75f)
+            lineTo(7.56f, 6.71f)
+            lineTo(9.64f, 5.52f)
+            close()
+            // 严格居中的中轴圆孔
+            circle(12f, 12f, 2.8f)
+        }
     }
 
+    // 12. 关闭：对称几何叉号
     val Close: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Close",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2.2f,
-                strokeLineCap = StrokeCap.Round
-            ) {
-                moveTo(18f, 6f); lineTo(6f, 18f)
-                moveTo(6f, 6f); lineTo(18f, 18f)
-            }
-        }.build()
+        buildIcon("Close") {
+            moveTo(6f, 6f); lineTo(18f, 18f)
+            moveTo(18f, 6f); lineTo(6f, 18f)
+        }
     }
 
-    // 历史更新记录图标
+    // 13. 历史更新记录：逆时针圆弧箭头 + 指针
     val History: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "History",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2.0f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(3.05f, 13f)
-                curveTo(3.55f, 17.5f, 7.37f, 21f, 12f, 21f)
-                curveTo(16.97f, 21f, 21f, 16.97f, 21f, 12f)
-                curveTo(21f, 7.03f, 16.97f, 3f, 12f, 3f)
-                curveTo(8.55f, 3f, 5.56f, 4.95f, 4.09f, 7.8f)
-                moveTo(3f, 4f); lineTo(4f, 8f); lineTo(8f, 8f)
-                moveTo(12f, 7f); lineTo(12f, 12f); lineTo(15.5f, 14f)
-            }
-        }.build()
+        buildIcon("History") {
+            moveTo(4f, 12f)
+            arcTo(8f, 8f, 0f, isMoreThanHalf = true, isPositiveArc = false, x1 = 5.45f, y1 = 7.41f)
+            moveTo(4.2f, 4.2f); lineTo(4.8f, 8f); lineTo(8.6f, 7.4f)
+            moveTo(12f, 7.5f); lineTo(12f, 12f); lineTo(15.2f, 13.8f)
+        }
     }
 
-    // 检查更新图标
-    val Update: ImageVector by lazy {
-        ImageVector.Builder(
-            name = "Update",
-            defaultWidth = 24.dp,
-            defaultHeight = 24.dp,
-            viewportWidth = 24f,
-            viewportHeight = 24f
-        ).apply {
-            path(
-                stroke = SolidColor(Color.White),
-                strokeLineWidth = 2.0f,
-                strokeLineCap = StrokeCap.Round,
-                strokeLineJoin = StrokeJoin.Round
-            ) {
-                moveTo(21f, 12f)
-                curveTo(21f, 16.97f, 16.97f, 21f, 12f, 21f)
-                curveTo(8.07f, 21f, 4.77f, 18.47f, 3.49f, 14.93f)
-                moveTo(3f, 12f)
-                curveTo(3f, 7.03f, 7.03f, 3f, 12f, 3f)
-                curveTo(15.93f, 3f, 19.23f, 5.53f, 20.51f, 9.07f)
-                moveTo(21f, 4f); lineTo(21f, 9f); lineTo(16f, 9f)
-                moveTo(3f, 20f); lineTo(3f, 15f); lineTo(8f, 15f)
-            }
-        }.build()
+    // 14. 参数微调滑块：三条精密推子（用于区分模式微调入口与右上角齿轮全局设置）
+    val Tune: ImageVector by lazy {
+        buildIcon("Tune") {
+            moveTo(4f, 7f); lineTo(13.5f, 7f)
+            moveTo(17.5f, 7f); lineTo(20f, 7f)
+            circle(15.5f, 7f, 2f)
+            moveTo(4f, 12f); lineTo(6.5f, 12f)
+            moveTo(10.5f, 12f); lineTo(20f, 12f)
+            circle(8.5f, 12f, 2f)
+            moveTo(4f, 17f); lineTo(12.5f, 17f)
+            moveTo(16.5f, 17f); lineTo(20f, 17f)
+            circle(14.5f, 17f, 2f)
+        }
+    }
+
+    /**
+     * 统一模式到图标的单一数据源映射，避免在多个 UI 组件中重复维护
+     */
+    fun forMode(mode: FlashlightMode): ImageVector = when (mode) {
+        FlashlightMode.NORMAL -> FlashlightOn
+        FlashlightMode.SOLAR -> Solar
+        FlashlightMode.WIND -> Wind
+        FlashlightMode.SHAKE -> Shake
+        FlashlightMode.PRESS -> Press
+        FlashlightMode.PITCH -> Pitch
+        FlashlightMode.COMPASS -> Compass
+        FlashlightMode.SOS -> SOS
+        FlashlightMode.STROBE -> Strobe
     }
 }
-

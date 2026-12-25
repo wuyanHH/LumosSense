@@ -26,30 +26,3 @@ data class ReleaseCategory(
     val title: String,
     val items: List<String>
 )
-
-/**
- * 检查更新状态结果
- */
-sealed class UpdateCheckStatus {
-    object Idle : UpdateCheckStatus()
-    object Checking : UpdateCheckStatus()
-    
-    data class Latest(
-        val currentVersion: String,
-        val buildCode: Int,
-        val checkTime: String
-    ) : UpdateCheckStatus()
-
-    data class UpdateAvailable(
-        val newVersion: String,
-        val newBuildCode: Int,
-        val releaseDate: String,
-        val releaseNotes: List<String>,
-        val downloadUrl: String?
-    ) : UpdateCheckStatus()
-
-    data class Error(
-        val currentVersion: String,
-        val message: String
-    ) : UpdateCheckStatus()
-}

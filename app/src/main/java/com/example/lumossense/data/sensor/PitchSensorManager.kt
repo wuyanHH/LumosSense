@@ -16,12 +16,14 @@ import kotlin.math.atan2
  * 核心机制：
  * 1. 利用加速度计重力向量在 Y 轴与 Z 轴的三角投影计算 Pitch 倾角 [-90°, +90°]。
  * 2. 0.15f 阻尼滤波平滑手抖，仰起抬头快速增亮，低头俯视平滑渐暗。
+ * 3. 增加 [isListening] 防重复注册保护，并在 [stopListening] 中完整复位滤波历史值。
  */
 class PitchSensorManager(context: Context) : SensorEventListener {
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
     private var smoothedPitch = 0f
+    private var isListening = false
 
     private val _pitchAngleFlow = MutableStateFlow(0f)
     val pitchAngleFlow: StateFlow<Float> = _pitchAngleFlow.asStateFlow()
@@ -30,14 +32,19 @@ class PitchSensorManager(context: Context) : SensorEventListener {
      * 开始监听俯仰姿态角度
      */
     fun startListening() {
-
-        accelerometer?.let {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
-        }
+        if (isListening || accelerometer == null || sensorManager == null) return
+        sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_GAME)
+        isListening = true
     }
 
+    /**
+     * 停止监听并完整复位平滑角度缓存
+     */
     fun stopListening() {
+        if (!isListening) return
         sensorManager?.unregisterListener(this)
+        isListening = false
+        smoothedPitch = 0f
         _pitchAngleFlow.value = 0f
     }
 
